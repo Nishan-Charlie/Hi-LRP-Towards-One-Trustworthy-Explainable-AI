@@ -58,6 +58,7 @@ PORTS = {
     "pvt_v2_b0":                    ("pvt_lxt", "attribute_pvt"),
     "maxvit_tiny_tf_224":           ("maxvit_lxt", "attribute_maxvit"),
     "mobilevitv2_050":              ("mobilevit_lxt", "attribute_mobilevit"),
+    "mobilevit_xxs":                ("mobilevit_lxt", "attribute_mobilevit"),   # v1: softmax attention
     "efficientvit_b0":              ("efficientvit_lxt", "attribute_efficientvit"),
     "vit_tiny_patch16_224":         ("vit_lxt", "attribute_vit"),
 }
@@ -156,3 +157,115 @@ def test_bias_free_swin_and_pvt_conserve_at_every_capture(runs, name):
     trace = dict(res["stage_sums"], pixels=res["pixel_map"].sum().item() / res["logit"])
     worst = max(trace, key=lambda k: abs(trace[k] - 1.0))
     assert abs(trace[worst] - 1.0) < TOL_CONSERVE, f"{worst}: sum(R)/logit = {trace[worst]:.6f}"
+
+
+# Executing-forward names of the LRP rules the ports install. A nonlinearity or
+# normalization whose class forward is not one of these runs with its plain
+# gradient, which breaks the rule silently: maps stay plausible, conservation
+# drifts. timm builds activations from strings ('gelu_tanh' -> timm's own
+# GELUTanh, not nn.GELU), so a patch on the torch class alone can miss them.
+LRP_FORWARDS = {"non_linear_forward", "layer_norm_forward", "ln2d_identity_forward",
+                "group_norm1_forward", "se_gate_forward"}
+NEEDS_RULE = ("GELU", "GELUTanh", "QuickGELU", "SiLU", "Swish", "Hardswish", "HardSwish",
+              "Mish", "Tanh", "LayerNorm", "LayerNorm2d", "GroupNorm", "GroupNorm1", "SEModule")
+
+
+@pytest.mark.parametrize("name", PORTS)
+def test_every_nonlinearity_and_norm_runs_an_lrp_rule(runs, name):
+    """Coverage audit on the real architecture (runs after every port patched)."""
+    model = _build(name, bias_free=False)
+    gaps = []
+    for mod_name, module in model.named_modules():
+        cls = type(module)
+        if cls.__name__ in NEEDS_RULE and cls.forward.__name__ not in LRP_FORWARDS:
+            gaps.append(f"{mod_name}: {cls.__module__}.{cls.__name__}.forward={cls.forward.__name__}")
+    assert not gaps, f"{len(gaps)} modules run without an LRP rule, e.g. {gaps[:3]}"
+
+
+# Attention classes and the forward (or method) each port's rule installs.
+ATTENTION_RULES = {
+    "WindowAttention": ("forward", {"hilrp_window_attention_forward"}),
+    "Attention": ("forward", {"cp_pvt_attention_forward", "cp_vit_attention_forward"}),
+    "AttentionCl": ("forward", {"cp_attention_cl_forward"}),
+    "LinearSelfAttention": ("forward", {"cp_linear_self_attention_forward"}),
+    "LiteMLA": ("_attn", {"cp_lite_mla_attn"}),
+}
+
+_AUDIT_ALONE = """
+import json, sys, importlib, torch, timm
+import hilrp
+sys.path.insert(0, {here!r})
+from test_ports import _build, LRP_FORWARDS, NEEDS_RULE, ATTENTION_RULES
+name, module, entry = sys.argv[1:4]
+model = _build(name, bias_free=False)
+getattr(importlib.import_module("hilrp." + module), entry)(model, torch.randn(1, 3, 224, 224))
+gaps = []
+for mod_name, m in model.named_modules():
+    cls = type(m)
+    if cls.__name__ in NEEDS_RULE and cls.forward.__name__ not in LRP_FORWARDS:
+        gaps.append(mod_name + ": " + cls.__name__)
+    if cls.__name__ in ATTENTION_RULES:
+        meth, ok = ATTENTION_RULES[cls.__name__]
+        if getattr(cls, meth).__name__ not in ok:
+            gaps.append(mod_name + ": " + cls.__name__ + "." + meth + "=" + getattr(cls, meth).__name__)
+print(json.dumps(gaps))
+"""
+
+
+@pytest.mark.parametrize("name", PORTS)
+def test_each_port_alone_covers_its_architecture(name):
+    """The same audit, attention classes included, in a FRESH interpreter where only
+    this port has patched. In-process, another port's class-level patch can cover a
+    gap (the ViT port's Attention patch hid that MobileViT-v1 had no attention rule)."""
+    import json
+    import os
+    import subprocess
+    import sys
+    module, entry = PORTS[name]
+    here = os.path.dirname(os.path.abspath(__file__))
+    out = subprocess.run([sys.executable, "-c", _AUDIT_ALONE.format(here=here), name, module, entry],
+                         capture_output=True, text=True, timeout=600)
+    assert out.returncode == 0, out.stderr[-2000:]
+    gaps = json.loads(out.stdout.strip().splitlines()[-1])
+    assert not gaps, f"{len(gaps)} modules run without an LRP rule, e.g. {gaps[:3]}"
+
+
+def test_maxvit_batchnorm_fold_is_exact_and_reverts():
+    """The opt-in MaxViT BatchNorm fold: forward-exact (float64), fully undone."""
+    from hilrp import maxvit_lxt
+    model = _build("maxvit_tiny_tf_224", bias_free=False).double()
+    x = torch.randn(1, 3, 224, 224, dtype=torch.float64, generator=torch.Generator().manual_seed(3))
+    state = {k: v.clone() for k, v in model.state_dict().items()}
+    with torch.no_grad():
+        ref = model(x)
+        with maxvit_lxt.make_composite(model, fold_bn=True).context(model) as folded:
+            out = folded(x)
+        after = model(x)
+    assert (out - ref).abs().max() / ref.abs().max() < 1e-10
+    assert torch.equal(after, ref)
+    assert all(torch.equal(state[k], v) for k, v in model.state_dict().items())
+    assert maxvit_lxt.audit_coverage(model, fold_bn=True) == []
+
+
+@pytest.mark.parametrize("inplace", [False, True])
+def test_identity_rule_holds_for_in_place_activations(inplace):
+    """R_in == R_out through an activation under the identity rule, in-place
+    modules included. LXT's own version saves output/input AFTER an in-place
+    activation has overwritten the input, so the ratio is 1 and the rule is
+    silently skipped (EfficientViT's 42 Hardswish, MobileViT's SiLUs)."""
+    import types
+    import torch.nn.functional as F
+    from hilrp.lxt_fixes import non_linear_forward
+    act = types.SimpleNamespace(inplace=inplace, original_forward=lambda t: F.silu(t, inplace=inplace))
+    torch.manual_seed(0)
+    lin = torch.nn.Linear(16, 16)
+    x = torch.randn(4, 16, requires_grad=True)
+    z = lin(x)
+    z_true = z.detach().clone()          # the pre-activation the layer below produced
+    z.retain_grad()
+    y = non_linear_forward(act, z)
+    g = torch.randn_like(y)
+    y.backward(g)
+    r_out = (y * g).sum()
+    r_in = (z_true * z.grad).sum()       # z itself may have been overwritten in place
+    assert torch.allclose(r_in, r_out, rtol=1e-4, atol=1e-5), (r_in.item(), r_out.item())

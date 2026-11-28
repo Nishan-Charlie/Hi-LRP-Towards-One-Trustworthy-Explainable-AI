@@ -1,81 +1,109 @@
 #!/usr/bin/env python
-"""Materialise N Pascal VOC 2007 test images to a local .pt cache, in the SAME
-record schema as scripts/data/cache_imagenets.py, so scaled_eval.py can run the Pointing Game
-on a second, independent dataset.
+"""Cache the full PASCAL VOC 2007 test set (4,952 images) with object boxes.
 
-VOC is the right second dataset: its objects are frequently off-center and
-multi-instance (mean object area far below ImageNet-S), so it directly tests
-whether the localization gap survives away from ImageNet-S's center-point prior.
-We store every object's bounding box (native VOC annotation, not mask-derived),
-normalized to [0,1] by the original image size.
+Reviewer request (PR-D-26-13952, R1.2): a second multi-object scene benchmark
+next to COCO. VOC classes map onto ImageNet-1k through the COCO -> ImageNet map
+(scripts/data/cache_coco.py), since every VOC class except person is a COCO
+category: aeroplane -> airplane, motorbike -> motorcycle, sofa -> couch,
+diningtable -> dining table, pottedplant -> potted plant, tvmonitor -> tv.
+Person (no ImageNet class) and any unmapped object are kept as "other objects".
+An image is kept when at least one mapped object is present; "difficult"
+objects count as part of their class region.
 
-Each record: {"image": (3,224,224) ImageNet-normalized tensor,
-              "label": -1 (VOC classes are not ImageNet-1k; unused by Pointing),
-              "metadata": {"img_name": str, "bboxes": [[x0,y0,x1,y1], ...]}}
+Record format matches cache_coco.py, with box regions instead of masks:
+  {"image": uint8 (3,224,224), resized without cropping, "label": -1,
+   "metadata": {"img_name", "bboxes", "categories": {coco name: {"imagenet_ids",
+                "bboxes", "n_instances", "area_frac"}}, "other_mask",
+                "n_mapped_categories", "n_objects", "centroid_offset", "area_frac"}}
 
-Usage:  python scripts/data/cache_voc.py --num 1000
+Usage:  python scripts/data/cache_voc.py --root /tmp/VOCdevkit/VOC2007 \
+            --map data/COCO/coco_to_imagenet.json --out /tmp/voc/cache_voc_test.pt
 """
 import argparse
+import json
 import os
+import xml.etree.ElementTree as ET
 
+import numpy as np
 import torch
-from torchvision import transforms
-from torchvision.datasets import VOCDetection
+from PIL import Image
 
-TRANSFORM = transforms.Compose([
-    transforms.Resize((224, 224)),
-    transforms.ToTensor(),
-    transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
-])
-
-
-def boxes_from_target(target):
-    ann = target["annotation"]
-    W = float(ann["size"]["width"])
-    H = float(ann["size"]["height"])
-    objs = ann["object"]
-    if isinstance(objs, dict):
-        objs = [objs]
-    out = []
-    for o in objs:
-        b = o["bndbox"]
-        x0 = float(b["xmin"]) / W
-        y0 = float(b["ymin"]) / H
-        x1 = float(b["xmax"]) / W
-        y1 = float(b["ymax"]) / H
-        out.append([x0, y0, x1, y1])
-    return out
+SIDE = 224
+VOC_TO_COCO = {
+    "aeroplane": "airplane", "bicycle": "bicycle", "bird": "bird", "boat": "boat", "bottle": "bottle",
+    "bus": "bus", "car": "car", "cat": "cat", "chair": "chair", "cow": "cow",
+    "diningtable": "dining table", "dog": "dog", "horse": "horse", "motorbike": "motorcycle",
+    "pottedplant": "potted plant", "sheep": "sheep", "sofa": "couch", "train": "train",
+    "tvmonitor": "tv",
+}
 
 
-def build(num_samples, out_path, root):
-    os.makedirs(root, exist_ok=True)
-    ds = VOCDetection(root=root, year="2007", image_set="test", download=True)
-    n = min(num_samples, len(ds))
+def box_mask(bboxes):
+    m = np.zeros((SIDE, SIDE), bool)
+    for x0, y0, x1, y1 in bboxes:
+        m[int(np.floor(y0 * SIDE)):int(np.ceil(y1 * SIDE)), int(np.floor(x0 * SIDE)):int(np.ceil(x1 * SIDE))] = True
+    return m
+
+
+def build(root, map_path, out_path):
+    cmap = json.load(open(map_path))
+    ids = [l.strip() for l in open(os.path.join(root, "ImageSets", "Main", "test.txt")) if l.strip()]
     records = []
-    for i in range(n):
-        img, target = ds[i]
-        if img.mode != "RGB":
-            img = img.convert("RGB")
+    for k, iid in enumerate(ids):
+        ann = ET.parse(os.path.join(root, "Annotations", f"{iid}.xml")).getroot()
+        W = float(ann.find("size/width").text)
+        H = float(ann.find("size/height").text)
+        cats, other_boxes, n_obj = {}, [], 0
+        for obj in ann.findall("object"):
+            n_obj += 1
+            b = obj.find("bndbox")
+            box = [(float(b.find("xmin").text) - 1) / W, (float(b.find("ymin").text) - 1) / H,
+                   float(b.find("xmax").text) / W, float(b.find("ymax").text) / H]
+            box = [min(max(v, 0.0), 1.0) for v in box]
+            coco = VOC_TO_COCO.get(obj.find("name").text.strip())
+            if coco is None or coco not in cmap:
+                other_boxes.append(box)
+                continue
+            c = cats.setdefault(coco, {"imagenet_ids": cmap[coco]["imagenet_ids"], "bboxes": []})
+            c["bboxes"].append(box)
+        if not cats:
+            continue
+        union = np.zeros((SIDE, SIDE), bool)
+        for c in cats.values():
+            c["n_instances"] = len(c["bboxes"])
+            m = box_mask(c["bboxes"])
+            c["area_frac"] = float(m.mean())
+            union |= m
+        ys, xs = np.nonzero(union)
+        offset = float(np.hypot(xs.mean() / SIDE - 0.5, ys.mean() / SIDE - 0.5) / np.hypot(0.5, 0.5))
+        img = Image.open(os.path.join(root, "JPEGImages", f"{iid}.jpg")).convert("RGB")
+        img = torch.from_numpy(np.array(img.resize((SIDE, SIDE), Image.BILINEAR))).permute(2, 0, 1)
         records.append({
-            "image": TRANSFORM(img),
+            "image": img.contiguous(),
             "label": -1,
-            "metadata": {"img_name": target["annotation"]["filename"],
-                         "bboxes": boxes_from_target(target)},
+            "metadata": {
+                "img_name": f"{iid}.jpg",
+                "bboxes": [b for c in cats.values() for b in c["bboxes"]],
+                "categories": cats,
+                "other_mask": torch.from_numpy(np.packbits(box_mask(other_boxes).ravel())),
+                "n_mapped_categories": len(cats),
+                "n_objects": n_obj,
+                "centroid_offset": offset,
+                "area_frac": float(union.mean()),
+            },
         })
-        if (i + 1) % 100 == 0:
-            print(f"  cached {i+1}/{n}", flush=True)
+        if (k + 1) % 1000 == 0:
+            print(f"  read {k + 1}/{len(ids)}", flush=True)
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
     torch.save(records, out_path)
-    n_box = sum(1 for r in records if r["metadata"]["bboxes"])
-    print(f"Done: {len(records)} samples -> {out_path} ({n_box} with bboxes)")
-    return len(records)
+    multi = sum(r["metadata"]["n_mapped_categories"] >= 2 for r in records)
+    print(f"Done: {len(records)} of {len(ids)} test images have a mapped object ({multi} with >=2 classes) -> {out_path}")
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--num", type=int, default=1000)
-    ap.add_argument("--root", type=str, default="data/VOC")
-    ap.add_argument("--out", type=str, default=None)
-    args = ap.parse_args()
-    out = args.out or f"data/VOC/cache_voc_{args.num}.pt"
-    os.makedirs(os.path.dirname(out), exist_ok=True)
-    build(args.num, out, args.root)
+    ap.add_argument("--root", required=True, help="VOCdevkit/VOC2007")
+    ap.add_argument("--map", default="data/COCO/coco_to_imagenet.json")
+    ap.add_argument("--out", default="data/VOC/cache_voc_test.pt")
+    a = ap.parse_args()
+    build(os.path.expanduser(a.root), a.map, a.out)

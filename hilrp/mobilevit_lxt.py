@@ -31,7 +31,8 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from lxt.efficient.core import monkey_patch
-from lxt.efficient.patches import patch_method, non_linear_forward
+from lxt.efficient.patches import patch_method, layer_norm_forward
+from .lxt_fixes import non_linear_forward  # in-place-safe identity rule (see lxt_fixes)
 from lxt.efficient.rules import divide_gradient
 from lxt.efficient.zennit_patches import monkey_patch_zennit
 from zennit.canonizers import NamedMergeBatchNorm
@@ -40,8 +41,18 @@ from zennit.rules import Gamma
 
 from timm.models import mobilevit as _mv_mod
 from timm.models.mobilevit import LinearSelfAttention
+from timm.models.vision_transformer import Attention as VitAttention
 from timm.layers.norm import GroupNorm1
 from timm.layers import norm as _norm_mod
+
+from . import vit_lxt
+
+# MobileViT-v1 (mobilevit_xxs/xs/s) builds its transformer from timm's
+# vision_transformer Block: standard multi-head softmax attention and
+# nn.LayerNorm. Those are HiLRP primitives already (CP-LRP and the identity
+# rule), so v1 needs no new rule, only the wiring: the ViT port's attention
+# forward (its ATTN_MODE switch included) and LXT's LayerNorm rule. Without them
+# v1 ran attention and LayerNorm on the plain gradient.
 
 
 # GroupNorm1 (num_groups==1) takes the mean over the whole (C,H,W) tensor, so
@@ -101,6 +112,8 @@ MOBILEVIT_PATCH_MAP = {
     nn.SiLU: partial(patch_method, non_linear_forward, keep_original=True),
     GroupNorm1: partial(patch_method, group_norm1_forward),
     LinearSelfAttention: partial(patch_method, cp_linear_self_attention_forward),
+    nn.LayerNorm: partial(patch_method, layer_norm_forward),                   # v1
+    VitAttention: partial(patch_method, vit_lxt.cp_vit_attention_forward),     # v1
 }
 
 _PATCHED = False
@@ -143,12 +156,15 @@ def make_composite(model, gamma=0.25, conv_gamma=None):
     ], canonizers=[bn_merge_canonizer(model)])
 
 
-def attribute_mobilevit(model, x, target=None, gamma=0.25, conv_gamma=None):
-    """Single-backward-pass HiLRP attribution for timm MobileViTv2.
+def attribute_mobilevit(model, x, target=None, gamma=0.25, conv_gamma=None, attn_mode="cp"):
+    """Single-backward-pass HiLRP attribution for timm MobileViT (v1 and v2).
 
+    attn_mode ('cp' | 'attnlrp') switches the v1 softmax-attention rule (the ViT
+    port's ATTN_MODE); v2's separable attention has its own fixed rule.
     Returns dict with target, logit, pixel_map [H, W], stage_sums (conservation
     trace at each byobnet stage output, sum(R)/logit).
     """
+    vit_lxt.ATTN_MODE = attn_mode
     ensure_patched()
     model.eval()
 

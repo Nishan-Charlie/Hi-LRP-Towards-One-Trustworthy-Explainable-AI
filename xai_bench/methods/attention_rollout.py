@@ -167,3 +167,49 @@ def get_attention_gradient(model_wrapper, **kwargs):
         wrapper = AttentionGradientWrapper(model_wrapper)
         return wrapper(inputs, target)
     return method
+
+
+class GenericAttentionWrapper(AttentionGradientWrapper):
+    """Chefer et al., ICCV 2021, "Generic Attention-model Explainability" (GAE).
+
+    R = I; for each block: R <- R + mean_heads[(grad(A) * A)^+] @ R; map = R[CLS, patches].
+    Unlike `attention_gradient` (a gradient-weighted rollout with row renormalization),
+    this is the published update: no renormalization, clamp after the product.
+    """
+
+    def __call__(self, inputs: torch.Tensor, target: int, **kwargs) -> torch.Tensor:
+        if not self.model_wrapper.is_vit:
+            raise ValueError("GAE is only applicable to ViT models.")
+        for m in self.model_wrapper.model.modules():
+            if hasattr(m, "fused_attn"):
+                m.fused_attn = False
+        attentions, gradients, hooks = [], [], []
+        for name, module in self.model_wrapper.model.named_modules():
+            if "attn_drop" in name:
+                hooks.append(module.register_forward_hook(lambda m, i, o: attentions.append(i[0])))
+                hooks.append(module.register_full_backward_hook(lambda m, gi, go: gradients.append(gi[0])))
+        inputs = inputs.clone().detach().requires_grad_(True)
+        self.model_wrapper.model.zero_grad()
+        try:
+            out = self.model_wrapper(inputs)
+            out[0, target].backward()
+        finally:
+            for h in hooks:
+                h.remove()
+        gradients = gradients[::-1]
+        B, _, N, _ = attentions[0].shape
+        R = torch.eye(N, device=inputs.device).unsqueeze(0).expand(B, N, N).clone()
+        for a, g in zip(attentions, gradients):
+            R = R + torch.matmul((g * a).clamp(min=0).mean(dim=1).detach(), R)
+        cls = R[:, 0, 1:]
+        H = W = int(cls.shape[1] ** 0.5)
+        mask = F.interpolate(cls.reshape(B, 1, H, W), size=inputs.shape[-2:], mode="bilinear",
+                             align_corners=False)
+        return mask.squeeze(1)
+
+
+@METHODS.register("gae")
+def get_gae(model_wrapper, **kwargs):
+    def method(inputs, target):
+        return GenericAttentionWrapper(model_wrapper)(inputs, target)
+    return method

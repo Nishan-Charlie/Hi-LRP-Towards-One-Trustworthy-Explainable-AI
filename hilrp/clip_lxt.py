@@ -20,9 +20,10 @@ import torch
 import torch.nn as nn
 
 from lxt.efficient.patches import (
-    patch_method, non_linear_forward, layer_norm_forward,
+    patch_method, layer_norm_forward,
     cp_multi_head_attention_forward,
 )
+from .lxt_fixes import non_linear_forward  # in-place-safe identity rule (see lxt_fixes)
 from lxt.efficient.zennit_patches import monkey_patch_zennit
 from zennit.composites import LayerMapComposite
 from zennit.rules import Gamma
