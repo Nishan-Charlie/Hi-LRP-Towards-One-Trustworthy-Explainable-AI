@@ -1,0 +1,536 @@
+% ---- XAI evaluation surveys ---------------------------------------------------
+@article{nauta2023anecdotal,
+  title     = {From anecdotal evidence to quantitative evaluation methods: A systematic review on evaluating explainable {AI}},
+  author    = {Nauta, Meike and Trienes, Jan and Pathak, Shreyasi and Nguyen, Elisa and Peters, Michelle and Schmitt, Yasmin and Schl{\"o}tterer, J{\"o}rg and Van Keulen, Maurice and Seifert, Christin},
+  journal   = {ACM Computing Surveys},
+  volume    = {55},
+  number    = {13s},
+  pages     = {1--42},
+  year      = {2023}
+}
+
+@article{bodria2023benchmarking,
+  title     = {Benchmarking and survey of explanation methods for black box models},
+  author    = {Bodria, Francesco and Giannotti, Fosca and Guidotti, Riccardo and Naretto, Francesca and Pedreschi, Dino and Rinzivillo, Salvatore},
+  journal   = {Data Mining and Knowledge Discovery},
+  volume    = {37},
+  number    = {5},
+  pages     = {1719--1778},
+  year      = {2023}
+}
+
+@inproceedings{rao2022attribution,
+  title     = {Towards better understanding attribution methods},
+  author    = {Rao, Sukrut and B{\"o}hle, Moritz and Schiele, Bernt},
+  booktitle = {IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {10223--10232},
+  year      = {2022}
+}
+
+@inproceedings{wu2024faithfulness,
+  title     = {On the faithfulness of vision transformer explanations},
+  author    = {Wu, Junyi and Kang, Weitai and Tang, Hao and Hong, Yuan and Yan, Yan},
+  booktitle = {IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {10936--10945},
+  year      = {2024}
+}
+
+% ---- Architectures ----------------------------------------------------------
+@inproceedings{dosovitskiy2021vit,
+  title     = {An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale},
+  author    = {Dosovitskiy, Alexey and Beyer, Lucas and Kolesnikov, Alexander and Weissenborn, Dirk and Zhai, Xiaohua and Unterthiner, Thomas and Dehghani, Mostafa and Minderer, Matthias and Heigold, Georg and Gelly, Sylvain and Uszkoreit, Jakob and Houlsby, Neil},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2021}
+}
+
+@inproceedings{touvron2021deit,
+  title     = {Training Data-Efficient Image Transformers \& Distillation Through Attention},
+  author    = {Touvron, Hugo and Cord, Matthieu and Douze, Matthijs and Massa, Francisco and Sablayrolles, Alexandre and J{\'e}gou, Herv{\'e}},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  pages     = {10347--10357},
+  year      = {2021}
+}
+
+@inproceedings{he2016resnet,
+  title     = {Deep Residual Learning for Image Recognition},
+  author    = {He, Kaiming and Zhang, Xiangyu and Ren, Shaoqing and Sun, Jian},
+  booktitle = {IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {770--778},
+  year      = {2016}
+}
+
+@inproceedings{liu2022convnext,
+  title     = {A {ConvNet} for the 2020s},
+  author    = {Liu, Zhuang and Mao, Hanzi and Wu, Chao-Yuan and Feichtenhofer, Christoph and Darrell, Trevor and Xie, Saining},
+  booktitle = {IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {11976--11986},
+  year      = {2022}
+}
+
+@article{oquab2024dinov2,
+  title   = {{DINOv2}: Learning Robust Visual Features without Supervision},
+  author  = {Oquab, Maxime and Darcet, Timoth{\'e}e and Moutakanni, Th{\'e}o and others},
+  journal = {Transactions on Machine Learning Research (TMLR)},
+  year    = {2024}
+}
+
+@inproceedings{darcet2024registers,
+  title     = {Vision Transformers Need Registers},
+  author    = {Darcet, Timoth{\'e}e and Oquab, Maxime and Mairal, Julien and Bojanowski, Piotr},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2024}
+}
+
+@inproceedings{he2022mae,
+  title     = {Masked Autoencoders Are Scalable Vision Learners},
+  author    = {He, Kaiming and Chen, Xinlei and Xie, Saining and Li, Yanghao and Doll{\'a}r, Piotr and Girshick, Ross},
+  booktitle = {IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  year      = {2022}
+}
+
+@inproceedings{radford2021clip,
+  title     = {Learning Transferable Visual Models from Natural Language Supervision},
+  author    = {Radford, Alec and Kim, Jong Wook and Hallacy, Chris and Ramesh, Aditya and Goh, Gabriel and Agarwal, Sandhini and others},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  pages     = {8748--8763},
+  year      = {2021}
+}
+
+@inproceedings{bao2022beit,
+  title     = {{BEiT}: {BERT} Pre-Training of Image Transformers},
+  author    = {Bao, Hangbo and Dong, Li and Piao, Songhao and Wei, Furu},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2022}
+}
+
+% ---- Efficient / hierarchical / hybrid Vision Transformers ------------------
+@inproceedings{liu2021swin,
+  title     = {{Swin} Transformer: Hierarchical Vision Transformer Using Shifted Windows},
+  author    = {Liu, Ze and Lin, Yutong and Cao, Yue and Hu, Han and Wei, Yixuan and Zhang, Zheng and Lin, Stephen and Guo, Baining},
+  booktitle = {IEEE/CVF International Conference on Computer Vision (ICCV)},
+  pages     = {10012--10022},
+  year      = {2021}
+}
+
+@inproceedings{tu2022maxvit,
+  title     = {{MaxViT}: Multi-Axis Vision Transformer},
+  author    = {Tu, Zhengzhong and Talebi, Hossein and Zhang, Han and Yang, Feng and Milanfar, Peyman and Bovik, Alan and Li, Yinxiao},
+  booktitle = {European Conference on Computer Vision (ECCV)},
+  year      = {2022}
+}
+
+@article{mehta2022mobilevitv2,
+  title   = {Separable Self-Attention for Mobile Vision Transformers},
+  author  = {Mehta, Sachin and Rastegari, Mohammad},
+  journal = {Transactions on Machine Learning Research (TMLR)},
+  year    = {2022}
+}
+
+@inproceedings{cai2023efficientvit,
+  title     = {{EfficientViT}: Lightweight Multi-Scale Attention for High-Resolution Dense Prediction},
+  author    = {Cai, Han and Li, Junyan and Hu, Muyan and Gan, Chuang and Han, Song},
+  booktitle = {IEEE/CVF International Conference on Computer Vision (ICCV)},
+  pages     = {17302--17313},
+  year      = {2023}
+}
+
+@misc{wightman2019timm,
+  title        = {{PyTorch} Image Models},
+  author       = {Wightman, Ross},
+  year         = {2019},
+  howpublished = {\url{https://github.com/huggingface/pytorch-image-models}}
+}
+
+% ---- Attribution methods ----------------------------------------------------
+@inproceedings{simonyan2014saliency,
+  title     = {Deep Inside Convolutional Networks: Visualising Image Classification Models and Saliency Maps},
+  author    = {Simonyan, Karen and Vedaldi, Andrea and Zisserman, Andrew},
+  booktitle = {International Conference on Learning Representations (ICLR) Workshop},
+  year      = {2014}
+}
+
+@inproceedings{sundararajan2017ig,
+  title     = {Axiomatic Attribution for Deep Networks},
+  author    = {Sundararajan, Mukund and Taly, Ankur and Yan, Qiqi},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  pages     = {3319--3328},
+  year      = {2017}
+}
+
+@inproceedings{smilkov2017smoothgrad,
+  title     = {{SmoothGrad}: Removing Noise by Adding Noise},
+  author    = {Smilkov, Daniel and Thorat, Nikhil and Kim, Been and Vi{\'e}gas, Fernanda and Wattenberg, Martin},
+  booktitle = {ICML Workshop on Visualization for Deep Learning},
+  year      = {2017}
+}
+
+@inproceedings{shrikumar2017deeplift,
+  title     = {Learning Important Features Through Propagating Activation Differences},
+  author    = {Shrikumar, Avanti and Greenside, Peyton and Kundaje, Anshul},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  pages     = {4844--4866},
+  year      = {2017}
+}
+
+@article{selvaraju2020gradcam,
+  title   = {{Grad-CAM}: Visual Explanations from Deep Networks via Gradient-Based Localization},
+  author  = {Selvaraju, Ramprasaath R and Cogswell, Michael and Das, Abhishek and Vedantam, Ramakrishna and Parikh, Devi and Batra, Dhruv},
+  journal = {International Journal of Computer Vision (IJCV)},
+  volume  = {128},
+  number  = {2},
+  pages   = {336--359},
+  year    = {2020}
+}
+
+@inproceedings{chattopadhay2018gradcampp,
+  title     = {{Grad-CAM++}: Generalized Gradient-Based Visual Explanations for Deep Convolutional Networks},
+  author    = {Chattopadhay, Aditya and Sarkar, Anirban and Howlader, Prantik and Balasubramanian, Vineeth N},
+  booktitle = {IEEE Winter Conference on Applications of Computer Vision (WACV)},
+  pages     = {839--847},
+  year      = {2018}
+}
+
+@inproceedings{ribeiro2016lime,
+  title     = {``{W}hy Should {I} Trust You?'': Explaining the Predictions of Any Classifier},
+  author    = {Ribeiro, Marco Tulio and Singh, Sameer and Guestrin, Carlos},
+  booktitle = {ACM SIGKDD International Conference on Knowledge Discovery and Data Mining (KDD)},
+  pages     = {1135--1144},
+  year      = {2016}
+}
+
+@inproceedings{lundberg2017shap,
+  title     = {A Unified Approach to Interpreting Model Predictions},
+  author    = {Lundberg, Scott M and Lee, Su-In},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  pages     = {4766--4777},
+  year      = {2017}
+}
+
+@inproceedings{zeiler2014occlusion,
+  title     = {Visualizing and Understanding Convolutional Networks},
+  author    = {Zeiler, Matthew D and Fergus, Rob},
+  booktitle = {European Conference on Computer Vision (ECCV)},
+  pages     = {818--833},
+  year      = {2014}
+}
+
+@inproceedings{petsiuk2018rise,
+  title     = {{RISE}: Randomized Input Sampling for Explanation of Black-box Models},
+  author    = {Petsiuk, Vitali and Das, Abir and Saenko, Kate},
+  booktitle = {British Machine Vision Conference (BMVC)},
+  pages     = {151},
+  year      = {2018}
+}
+
+@inproceedings{abnar2020rollout,
+  title     = {Quantifying Attention Flow in Transformers},
+  author    = {Abnar, Samira and Zuidema, Willem},
+  booktitle = {Annual Meeting of the Association for Computational Linguistics (ACL)},
+  pages     = {4190--4197},
+  year      = {2020}
+}
+
+@inproceedings{chefer2021transformer,
+  title     = {Transformer Interpretability Beyond Attention Visualization},
+  author    = {Chefer, Hila and Gur, Shir and Wolf, Lior},
+  booktitle = {IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {782--791},
+  year      = {2021}
+}
+
+@article{bach2015lrp,
+  title   = {On Pixel-Wise Explanations for Non-Linear Classifier Decisions by Layer-Wise Relevance Propagation},
+  author  = {Bach, Sebastian and Binder, Alexander and Montavon, Gr{\'e}goire and Klauschen, Frederick and M{\"u}ller, Klaus-Robert and Samek, Wojciech},
+  journal = {PLoS ONE},
+  volume  = {10},
+  number  = {7},
+  pages   = {e0130140},
+  year    = {2015}
+}
+
+% ---- Evaluation toolkits and metrics ----------------------------------------
+@article{hedstrom2023quantus,
+  title   = {{Quantus}: An Explainable {AI} Toolkit for Responsible Evaluation of Neural Network Explanations and Beyond},
+  author  = {Hedstr{\"o}m, Anna and Weber, Leander and Krakowczyk, Daniel and Bareeva, Dilyara and Motzkus, Franz and Samek, Wojciech and Lapuschkin, Sebastian and H{\"o}hne, Marina M-C},
+  journal = {Journal of Machine Learning Research (JMLR)},
+  volume  = {24},
+  year    = {2023}
+}
+
+@misc{kokhlikyan2020captum,
+  title        = {{Captum}: A Unified and Generic Model Interpretability Library for {PyTorch}},
+  author       = {Kokhlikyan, Narine and Miglani, Vivek and Martin, Miguel and Wang, Edward and Alsallakh, Bilal and Reynolds, Jonathan and Melnikov, Alexander and Kliushkina, Natalia and Araya, Carlos and Yan, Siqi and Reblitz-Richardson, Orion},
+  year         = {2020},
+  howpublished = {\url{https://github.com/pytorch/captum}}
+}
+
+@inproceedings{bhatt2020faithfulness,
+  title     = {Evaluating and Aggregating Feature-Based Model Explanations},
+  author    = {Bhatt, Umang and Weller, Adrian and Moura, Jos{\'e} M F},
+  booktitle = {International Joint Conference on Artificial Intelligence (IJCAI)},
+  pages     = {3016--3022},
+  year      = {2020}
+}
+
+@inproceedings{alvarez2018robustness,
+  title     = {Towards Robust Interpretability with Self-Explaining Neural Networks},
+  author    = {Alvarez-Melis, David and Jaakkola, Tommi S},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  pages     = {7786--7795},
+  year      = {2018}
+}
+
+@article{zhang2018pointing,
+  title   = {Top-Down Neural Attention by Excitation Backprop},
+  author  = {Zhang, Jianming and Bargal, Sarah Adel and Lin, Zhe and Shen, Xiaohui and Brandt, Jonathan and Sclaroff, Stan},
+  journal = {International Journal of Computer Vision (IJCV)},
+  volume  = {126},
+  number  = {10},
+  pages   = {1084--1102},
+  year    = {2018}
+}
+
+@inproceedings{yeh2019sensitivity,
+  title     = {On the (In)fidelity and Sensitivity of Explanations},
+  author    = {Yeh, Chih-Kuan and Hsieh, Cheng-Yu and Suggala, Arun Sai and Inouye, David I and Ravikumar, Pradeep},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  pages     = {10967--10978},
+  year      = {2019}
+}
+
+@inproceedings{chalasani2020sparseness,
+  title     = {Concise Explanations of Neural Networks Using Adversarial Training},
+  author    = {Chalasani, Prasad and Chen, Jiefeng and Chowdhury, Amrita Roy and Wu, Xi and Jha, Somesh},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  year      = {2020}
+}
+
+@inproceedings{rong2022road,
+  title     = {A Consistent and Efficient Evaluation Strategy for Attribution Methods},
+  author    = {Rong, Yao and Leemann, Tobias and Borisov, Vadim and Kasneci, Gjergji and Kasneci, Enkelejda},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  pages     = {18770--18795},
+  year      = {2022}
+}
+
+@inproceedings{adebayo2018sanity,
+  title     = {Sanity Checks for Saliency Maps},
+  author    = {Adebayo, Julius and Gilmer, Justin and Muelly, Michael and Goodfellow, Ian and Hardt, Moritz and Kim, Been},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  pages     = {9525--9536},
+  year      = {2018}
+}
+
+% ---- Ground-truth / benchmark datasets --------------------------------------
+@inproceedings{hesse2023funnybirds,
+  title     = {{FunnyBirds}: A Synthetic Vision Dataset for a Part-Based Analysis of Explainable {AI}},
+  author    = {Hesse, Robin and Schaub-Meyer, Simone and Roth, Stefan},
+  booktitle = {IEEE/CVF International Conference on Computer Vision (ICCV)},
+  pages     = {3981--3991},
+  year      = {2023}
+}
+
+@article{arras2022clevrxai,
+  title   = {{CLEVR-XAI}: A Benchmark Dataset for the Ground Truth Evaluation of Neural Network Explanations},
+  author  = {Arras, Leila and Osman, Ahmed and Samek, Wojciech},
+  journal = {Information Fusion},
+  volume  = {81},
+  pages   = {14--40},
+  year    = {2022}
+}
+
+@article{gao2022imagenets,
+  title   = {Large-Scale Unsupervised Semantic Segmentation},
+  author  = {Gao, Shanghua and Li, Zhong-Yu and Yang, Ming-Hsuan and Cheng, Ming-Ming and Han, Junwei and Torr, Philip},
+  journal = {IEEE Transactions on Pattern Analysis and Machine Intelligence (TPAMI)},
+  year    = {2022}
+}
+
+@article{russakovsky2015imagenet,
+  title   = {{ImageNet} Large Scale Visual Recognition Challenge},
+  author  = {Russakovsky, Olga and Deng, Jia and Su, Hao and Krause, Jonathan and Satheesh, Sanjeev and Ma, Sean and Huang, Zhiheng and Karpathy, Andrej and Khosla, Aditya and Bernstein, Michael and Berg, Alexander C and Fei-Fei, Li},
+  journal = {International Journal of Computer Vision (IJCV)},
+  volume  = {115},
+  number  = {3},
+  pages   = {211--252},
+  year    = {2015}
+}
+
+@inproceedings{achtibat2024attnlrp,
+  title     = {{AttnLRP}: Attention-Aware Layer-Wise Relevance Propagation for Transformers},
+  author    = {Achtibat, Reduan and Hatefi, Sayed Mohammad Vakilzadeh and Dreyer, Maximilian and Jain, Aakriti and Wiegand, Thomas and Lapuschkin, Sebastian and Samek, Wojciech},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  pages     = {135--168},
+  year      = {2024}
+}
+
+@article{wang2022pvtv2,
+  title   = {{PVT} v2: Improved Baselines with Pyramid Vision Transformer},
+  author  = {Wang, Wenhai and Xie, Enze and Li, Xiang and Fan, Deng-Ping and Song, Kaitao and Liang, Ding and Lu, Tong and Luo, Ping and Shao, Ling},
+  journal = {Computational Visual Media},
+  volume  = {8},
+  number  = {3},
+  pages   = {415--424},
+  year    = {2022}
+}
+
+@article{everingham2010voc,
+  title     = {The {PASCAL} Visual Object Classes ({VOC}) Challenge},
+  author    = {Everingham, Mark and Van Gool, Luc and Williams, Christopher K I and Winn, John and Zisserman, Andrew},
+  journal   = {International Journal of Computer Vision (IJCV)},
+  volume    = {88},
+  number    = {2},
+  pages     = {303--338},
+  year      = {2010}
+}
+
+@article{yuan2025fourchar,
+  title     = {An Explanation Method Based on Interpretable Linear Model With Four Key Characteristics},
+  author    = {Yuan, Yuecan and Huang, Zhan Ao and Li, Peng and Fu, Ying and Zhao, Xuemin and Shi, Canghong and Li, Xiaojie and Wu, Xi},
+  journal   = {IEEE Transactions on Image Processing},
+  volume    = {34},
+  pages     = {6446--6460},
+  year      = {2025}
+}
+
+@article{park2024explaindiffusion,
+  title   = {Explaining generative diffusion models via visual analysis for interpretable decision-making process},
+  author  = {Park, Ji-Hoon and Ju, Yeong-Joon and Lee, Seong-Whan},
+  journal = {Expert Systems with Applications},
+  volume  = {248},
+  pages   = {123231},
+  year    = {2024}
+}
+
+@inproceedings{helbling2025conceptattention,
+  title     = {{ConceptAttention}: Diffusion Transformers Learn Highly Interpretable Features},
+  author    = {Helbling, Alec and Meral, Tuna Han Salih and Hoover, Ben and Yanardag, Pinar and Chau, Duen Horng},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  year      = {2025}
+}
+
+@inproceedings{caron2021dino,
+  title     = {Emerging Properties in Self-Supervised Vision Transformers},
+  author    = {Caron, Mathilde and Touvron, Hugo and Misra, Ishan and J{\'e}gou, Herv{\'e} and Mairal, Julien and Bojanowski, Piotr and Joulin, Armand},
+  booktitle = {IEEE/CVF International Conference on Computer Vision (ICCV)},
+  year      = {2021}
+}
+
+@article{steiner2022augreg,
+  title   = {How to Train Your {ViT}? Data, Augmentation, and Regularization in Vision Transformers},
+  author  = {Steiner, Andreas and Kolesnikov, Alexander and Zhai, Xiaohua and Wightman, Ross and Uszkoreit, Jakob and Beyer, Lucas},
+  journal = {Transactions on Machine Learning Research (TMLR)},
+  year    = {2022}
+}
+
+% ---- Recent Pattern Recognition work ---------------------------------------
+@article{liao2025daam,
+  title   = {Dynamic accumulated attention map for interpreting evolution of decision-making in vision transformer},
+  author  = {Liao, Yi and Gao, Yongsheng and Zhang, Weichuan},
+  journal = {Pattern Recognition},
+  volume  = {165},
+  pages   = {111607},
+  year    = {2025}
+}
+
+@article{li2025wblrp,
+  title   = {{WB-LRP}: Layer-wise relevance propagation with weight-dependent baseline},
+  author  = {Li, Yanshan and Liang, Huajie and Zheng, Lirong},
+  journal = {Pattern Recognition},
+  volume  = {158},
+  pages   = {110956},
+  year    = {2025}
+}
+
+@article{vielhaben2024vil,
+  title   = {Explainable {AI} for time series via Virtual Inspection Layers},
+  author  = {Vielhaben, Johanna and Lapuschkin, Sebastian and Montavon, Gr{\'e}goire and Samek, Wojciech},
+  journal = {Pattern Recognition},
+  volume  = {150},
+  pages   = {110309},
+  year    = {2024}
+}
+
+@article{montavon2017deeptaylor,
+  title   = {Explaining Nonlinear Classification Decisions with Deep {T}aylor Decomposition},
+  author  = {Montavon, Gr{\'e}goire and Lapuschkin, Sebastian and Binder, Alexander and Samek, Wojciech and M{\"u}ller, Klaus-Robert},
+  journal = {Pattern Recognition},
+  volume  = {65},
+  pages   = {211--222},
+  year    = {2017}
+}
+
+@article{yu2023exvit,
+  title   = {{eX-ViT}: A Novel Explainable Vision Transformer for Weakly Supervised Semantic Segmentation},
+  author  = {Yu, Lu and Xiang, Wei and Fang, Juan and Chen, Yi-Ping Phoebe and Chi, Lianhua},
+  journal = {Pattern Recognition},
+  volume  = {142},
+  pages   = {109666},
+  year    = {2023}
+}
+% ---- Added in the revision (Reviewer 1) ----------------------------------
+@inproceedings{ali2022cplrp,
+  title     = {{XAI} for Transformers: Better Explanations through Conservative Propagation},
+  author    = {Ali, Ameen and Schnake, Thomas and Eberle, Oliver and Montavon, Gr{\'e}goire and M{\"u}ller, Klaus-Robert and Wolf, Lior},
+  booktitle = {Proceedings of the 39th International Conference on Machine Learning (ICML)},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {162},
+  pages     = {435--451},
+  year      = {2022}
+}
+
+@article{blucher2024srg,
+  title   = {Decoupling Pixel Flipping and Occlusion Strategy for Consistent {XAI} Benchmarks},
+  author  = {Bl{\"u}cher, Stefan and Vielhaben, Johanna and Strodthoff, Nils},
+  journal = {Transactions on Machine Learning Research},
+  year    = {2024}
+}
+
+@inproceedings{lin2014coco,
+  title     = {Microsoft {COCO}: Common Objects in Context},
+  author    = {Lin, Tsung-Yi and Maire, Michael and Belongie, Serge and Hays, James and Perona, Pietro and Ramanan, Deva and Doll{\'a}r, Piotr and Zitnick, C. Lawrence},
+  booktitle = {European Conference on Computer Vision (ECCV)},
+  pages     = {740--755},
+  year      = {2014}
+}
+
+@inproceedings{barbu2019objectnet,
+  title     = {{ObjectNet}: A Large-Scale Bias-Controlled Dataset for Pushing the Limits of Object Recognition Models},
+  author    = {Barbu, Andrei and Mayo, David and Alverio, Julian and Luo, William and Wang, Christopher and Gutfreund, Dan and Tenenbaum, Josh and Katz, Boris},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  volume    = {32},
+  year      = {2019}
+}
+
+@inproceedings{zhou2017ade20k,
+  title     = {Scene Parsing through {ADE20K} Dataset},
+  author    = {Zhou, Bolei and Zhao, Hang and Puig, Xavier and Fidler, Sanja and Barriuso, Adela and Torralba, Antonio},
+  booktitle = {IEEE Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {633--641},
+  year      = {2017}
+}
+
+@inproceedings{cordts2016cityscapes,
+  title     = {The {Cityscapes} Dataset for Semantic Urban Scene Understanding},
+  author    = {Cordts, Marius and Omran, Mohamed and Ramos, Sebastian and Rehfeld, Timo and Enzweiler, Markus and Benenson, Rodrigo and Franke, Uwe and Roth, Stefan and Schiele, Bernt},
+  booktitle = {IEEE Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {3213--3223},
+  year      = {2016}
+}
+
+@inproceedings{xie2021segformer,
+  title     = {{SegFormer}: Simple and Efficient Design for Semantic Segmentation with Transformers},
+  author    = {Xie, Enze and Wang, Wenhai and Yu, Zhiding and Anandkumar, Anima and Alvarez, Jose M. and Luo, Ping},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  volume    = {34},
+  pages     = {12077--12090},
+  year      = {2021}
+}
+
+@inproceedings{gu2018clrp,
+  title     = {Understanding Individual Decisions of {CNNs} via Contrastive Backpropagation},
+  author    = {Gu, Jindong and Yang, Yinchong and Tresp, Volker},
+  booktitle = {Asian Conference on Computer Vision (ACCV)},
+  pages     = {119--134},
+  year      = {2018}
+}

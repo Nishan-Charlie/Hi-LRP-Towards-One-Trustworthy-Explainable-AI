@@ -1,0 +1,165 @@
+{
+ "model": "swin_base_patch4_window7_224",
+ "gamma": 0.1,
+ "examples": [
+  {
+   "id": "bear",
+   "label": "brown bear",
+   "cls": 294,
+   "prob": 0.918,
+   "logit": 9.489,
+   "input": "bear_input.jpg",
+   "gradcam": "bear_gradcam.png",
+   "frames": [
+    {
+     "key": "final_7",
+     "title": "Class evidence at the last stage",
+     "res": "7 x 7 tokens",
+     "file": "bear_final_7.png",
+     "kept": 0.982
+    },
+    {
+     "key": "stage3_in_7",
+     "title": "Into stage 4",
+     "res": "7 x 7 tokens",
+     "file": "bear_stage3_in_7.png",
+     "kept": 1.381
+    },
+    {
+     "key": "stage2_in_14",
+     "title": "Into stage 3",
+     "res": "14 x 14 tokens",
+     "file": "bear_stage2_in_14.png",
+     "kept": 1.5
+    },
+    {
+     "key": "stage1_in_28",
+     "title": "Into stage 2",
+     "res": "28 x 28 tokens",
+     "file": "bear_stage1_in_28.png",
+     "kept": 1.488
+    },
+    {
+     "key": "tokens_56",
+     "title": "Patch tokens",
+     "res": "56 x 56 tokens",
+     "file": "bear_tokens_56.png",
+     "kept": 1.413
+    },
+    {
+     "key": "pixels",
+     "title": "Pixels",
+     "res": "224 x 224 pixels",
+     "file": "bear_pixels.png",
+     "kept": 1.293
+    }
+   ]
+  },
+  {
+   "id": "cats",
+   "label": "tabby",
+   "cls": 281,
+   "prob": 0.268,
+   "logit": 7.766,
+   "input": "cats_input.jpg",
+   "gradcam": "cats_gradcam.png",
+   "frames": [
+    {
+     "key": "final_7",
+     "title": "Class evidence at the last stage",
+     "res": "7 x 7 tokens",
+     "file": "cats_final_7.png",
+     "kept": 0.976
+    },
+    {
+     "key": "stage3_in_7",
+     "title": "Into stage 4",
+     "res": "7 x 7 tokens",
+     "file": "cats_stage3_in_7.png",
+     "kept": 1.348
+    },
+    {
+     "key": "stage2_in_14",
+     "title": "Into stage 3",
+     "res": "14 x 14 tokens",
+     "file": "cats_stage2_in_14.png",
+     "kept": 1.493
+    },
+    {
+     "key": "stage1_in_28",
+     "title": "Into stage 2",
+     "res": "28 x 28 tokens",
+     "file": "cats_stage1_in_28.png",
+     "kept": 1.478
+    },
+    {
+     "key": "tokens_56",
+     "title": "Patch tokens",
+     "res": "56 x 56 tokens",
+     "file": "cats_tokens_56.png",
+     "kept": 1.404
+    },
+    {
+     "key": "pixels",
+     "title": "Pixels",
+     "res": "224 x 224 pixels",
+     "file": "cats_pixels.png",
+     "kept": 1.304
+    }
+   ]
+  },
+  {
+   "id": "remote",
+   "label": "remote control",
+   "cls": 761,
+   "prob": 0.017,
+   "logit": 4.987,
+   "input": "remote_input.jpg",
+   "gradcam": "remote_gradcam.png",
+   "frames": [
+    {
+     "key": "final_7",
+     "title": "Class evidence at the last stage",
+     "res": "7 x 7 tokens",
+     "file": "remote_final_7.png",
+     "kept": 0.946
+    },
+    {
+     "key": "stage3_in_7",
+     "title": "Into stage 4",
+     "res": "7 x 7 tokens",
+     "file": "remote_stage3_in_7.png",
+     "kept": 1.318
+    },
+    {
+     "key": "stage2_in_14",
+     "title": "Into stage 3",
+     "res": "14 x 14 tokens",
+     "file": "remote_stage2_in_14.png",
+     "kept": 1.474
+    },
+    {
+     "key": "stage1_in_28",
+     "title": "Into stage 2",
+     "res": "28 x 28 tokens",
+     "file": "remote_stage1_in_28.png",
+     "kept": 1.421
+    },
+    {
+     "key": "tokens_56",
+     "title": "Patch tokens",
+     "res": "56 x 56 tokens",
+     "file": "remote_tokens_56.png",
+     "kept": 1.319
+    },
+    {
+     "key": "pixels",
+     "title": "Pixels",
+     "res": "224 x 224 pixels",
+     "file": "remote_pixels.png",
+     "kept": 1.221
+    }
+   ]
+  }
+ ]
+}

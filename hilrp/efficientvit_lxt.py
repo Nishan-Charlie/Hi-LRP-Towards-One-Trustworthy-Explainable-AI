@@ -27,7 +27,9 @@ import torch
 import torch.nn as nn
 
 from lxt.efficient.core import monkey_patch
-from lxt.efficient.patches import patch_method, non_linear_forward, layer_norm_forward
+from lxt.efficient.patches import patch_method, layer_norm_forward
+from .lxt_fixes import non_linear_forward  # in-place-safe identity rule (see lxt_fixes)
+from lxt.efficient.rules import divide_gradient
 from lxt.efficient.zennit_patches import monkey_patch_zennit
 from zennit.composites import LayerMapComposite
 from zennit.rules import Gamma
@@ -39,14 +41,26 @@ from .mobilevit_lxt import bn_merge_canonizer
 
 
 # -------------------------------------------------------- attention patch
+# 'cp' (default, HiLRP): q and k detached. 'attnlrp': the AttnLRP-style analog
+# for the ablation: relevance also flows into q and k, split uniformly at both
+# products (k^T v, then q (k^T v)); the normalizer is detached, the same
+# identity treatment HiLRP gives every normalization.
+ATTN_MODE = "cp"
+
+
 def cp_lite_mla_attn(self, q, k, v):
     """LiteMLA._attn with the CP-LRP analog: q and k detached (the implicit
     attention weights and the normalizer become constants), relevance flows
     through the value path. Math identical to timm's implementation."""
     dtype = v.dtype
-    q, k, v = q.detach().float(), k.detach().float(), v.float()
-    kv = k.transpose(-1, -2) @ v
-    out = q @ kv
+    if ATTN_MODE == "cp":
+        q, k, v = q.detach().float(), k.detach().float(), v.float()
+        kv = k.transpose(-1, -2) @ v
+        out = q @ kv
+    else:
+        q, k, v = q.float(), k.float(), v.float()
+        kv = divide_gradient(k.transpose(-1, -2) @ v, 2)
+        out = divide_gradient(q @ kv, 2)
     out = out[..., :-1] / (out[..., -1:].detach() + self.eps)
     return out.to(dtype)
 
@@ -82,13 +96,15 @@ def make_composite(model, gamma=0.25, conv_gamma=None):
     ], canonizers=[bn_merge_canonizer(model)])
 
 
-def attribute_efficientvit(model, x, target=None, gamma=0.25, conv_gamma=None):
+def attribute_efficientvit(model, x, target=None, gamma=0.25, conv_gamma=None, attn_mode="cp"):
     """Single-backward-pass HiLRP attribution for timm EfficientViT (MIT).
 
     Returns dict with target, logit, pixel_map [H, W], stage_sums (conservation
     trace at stem and each stage output, sum(R)/logit).
     """
+    global ATTN_MODE
     ensure_patched()
+    ATTN_MODE = attn_mode
     model.eval()
 
     captures, hooks = [], []
