@@ -27,7 +27,9 @@ import torch
 import torch.nn as nn
 
 from lxt.efficient.core import monkey_patch
-from lxt.efficient.patches import patch_method, non_linear_forward, layer_norm_forward
+from lxt.efficient.patches import patch_method, layer_norm_forward
+from .lxt_fixes import non_linear_forward  # in-place-safe identity rule (see lxt_fixes)
+from lxt.efficient.rules import divide_gradient
 from lxt.efficient.zennit_patches import monkey_patch_zennit
 from zennit.composites import LayerMapComposite
 from zennit.rules import Gamma
@@ -38,6 +40,11 @@ from timm.layers.norm import LayerNorm as TimmLayerNorm
 
 
 # ----------------------------------------------------------- attention patch
+# 'cp' (default, HiLRP): softmax matrix detached. 'attnlrp': AttnLRP's rules
+# (softmax vjp = Taylor rule, uniform split on both matmuls), for the ablation.
+ATTN_MODE = "cp"
+
+
 def cp_pvt_attention_forward(self, x, feat_size):
     """timm pvt_v2.Attention.forward (explicit path) with CP-LRP: the softmax
     attention matrix is detached, relevance flows through the value path and
@@ -64,9 +71,14 @@ def cp_pvt_attention_forward(self, x, feat_size):
 
     q = q * self.scale
     attn = q @ k.transpose(-2, -1)
+    if ATTN_MODE == "attnlrp":
+        attn = divide_gradient(attn, 2)
     attn = attn.softmax(dim=-1)
     attn = self.attn_drop(attn)
-    x = attn.detach() @ v                    # CP-LRP: attention as constant weights
+    if ATTN_MODE == "cp":
+        x = attn.detach() @ v                # CP-LRP: attention as constant weights
+    else:
+        x = divide_gradient(attn @ v, 2)
 
     x = x.transpose(1, 2).reshape(B, N, C)
     x = self.proj(x)
@@ -124,13 +136,15 @@ def make_composite(gamma=0.25, conv_gamma=None):
     ])
 
 
-def attribute_pvt(model, x, target=None, gamma=0.25, conv_gamma=None):
+def attribute_pvt(model, x, target=None, gamma=0.25, conv_gamma=None, attn_mode="cp"):
     """Single-backward-pass HiLRP attribution for timm PVT v2.
 
     Returns dict with target, logit, pixel_map [H, W], stage_sums (conservation
     trace at patch embed and each stage output, sum(R)/logit).
     """
+    global ATTN_MODE
     ensure_patched()
+    ATTN_MODE = attn_mode
     model.eval()
 
     captures, hooks = [], []

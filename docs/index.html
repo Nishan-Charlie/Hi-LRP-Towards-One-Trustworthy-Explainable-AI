@@ -74,6 +74,64 @@
     </figure>
   </section>
 
+  <section aria-labelledby="watch">
+    <div class="measure">
+      <h2 id="watch">Watch an explanation form</h2>
+      <p>Drag the slider, or press play, to follow one backward pass. Relevance starts as the class score, at the network's coarsest 7×7 grid, and is handed down stage by stage until it reaches the pixels. Each frame is a real map from that single pass, not an interpolation.</p>
+    </div>
+    <div class="flow" id="flow" data-base="assets/flow/">
+      <div class="flow-tabs" role="tablist" aria-label="Example">
+        <button type="button" role="tab" data-ex="bear" aria-selected="true">Brown bear</button>
+        <button type="button" role="tab" data-ex="cats" aria-selected="false">Tabby cat</button>
+        <button type="button" role="tab" data-ex="remote" aria-selected="false">Remote control, same photo</button>
+      </div>
+      <div class="flow-body">
+        <div class="flow-stage plate">
+          <div class="flow-canvas">
+            <img class="flow-base" alt="" width="448" height="448">
+            <div class="flow-layers" aria-hidden="true"></div>
+          </div>
+        </div>
+        <div class="flow-side">
+          <p class="flow-target"><span class="flow-label">brown bear</span> <small class="flow-prob"></small></p>
+          <ol class="flow-ladder" aria-label="Where the relevance is"></ol>
+          <div class="flow-readout" aria-live="polite">
+            <p class="flow-title">Class evidence at the last stage</p>
+            <p class="flow-res">7 × 7 tokens</p>
+            <div class="flow-sum">
+              <span class="flow-sum-label">Relevance sum ÷ class score</span>
+              <div class="flow-meter" aria-hidden="true"><i class="flow-meter-fill"></i><i class="flow-meter-one"></i></div>
+              <span class="flow-sum-value">0.98</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="flow-controls">
+        <button type="button" class="flow-play" aria-label="Play the backward pass">Play</button>
+        <input class="flow-slider" type="range" min="0" max="5" step="0.01" value="0" aria-label="Position in the backward pass, from class score to pixels" aria-valuetext="Class evidence at the last stage">
+      </div>
+      <div class="flow-ticks" aria-hidden="true"><span>Class score</span><span>Pixels</span></div>
+    </div>
+    <div class="measure">
+      <p class="flow-note">Swin-B, γ = 0.1. The same photo explains a different class on the third tab: the evidence moves from the cats to the remotes. The relevance sum is measured, not assumed. It drifts from 1 because bias terms add or take relevance at each layer, and we report it as is.</p>
+    </div>
+
+    <figure class="wipe-figure">
+      <div class="wipe plate" id="wipe">
+        <div class="wipe-canvas">
+          <img class="wipe-base" alt="" width="448" height="448">
+          <div class="wipe-layer wipe-left"><img alt="" width="448" height="448"></div>
+          <div class="wipe-layer wipe-right"><img alt="" width="448" height="448"></div>
+          <div class="wipe-handle" aria-hidden="true"><span></span></div>
+          <span class="wipe-tag wipe-tag-left">Grad-CAM</span>
+          <span class="wipe-tag wipe-tag-right">HiLRP</span>
+          <input class="wipe-slider" type="range" min="0" max="100" step="0.1" value="50" aria-label="Compare Grad-CAM (left) with HiLRP (right)">
+        </div>
+      </div>
+      <figcaption>Slide to compare, on the example selected above. Grad-CAM can only paint the 7×7 grid of Swin's last stage, upsampled. HiLRP's map comes from the same pass that produced the frames above, at full pixel resolution.</figcaption>
+    </figure>
+  </section>
+
   <section aria-labelledby="method">
     <div class="measure">
       <h2 id="method">Method</h2>

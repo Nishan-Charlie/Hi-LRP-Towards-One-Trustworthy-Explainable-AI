@@ -262,3 +262,104 @@ pre.out {
   display: inline-block; max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere;
 }
 .api dd { margin: 0.45rem 0 0; }
+
+/* ---------- "Watch an explanation form": backward-pass slider ---------- */
+.flow { margin: 1.75rem 0 0; }
+.flow-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 1rem; }
+.flow-tabs button {
+  font: 600 0.92rem/1 var(--sans);
+  color: var(--ink); background: transparent;
+  border: 1.5px solid var(--rule); border-radius: 999px;
+  padding: 0.55rem 0.95rem; cursor: pointer;
+}
+.flow-tabs button[aria-selected="true"] { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.flow-tabs button:hover { border-color: var(--ink); }
+
+.flow-body { display: grid; grid-template-columns: minmax(0, 28rem) minmax(0, 1fr); gap: clamp(1rem, 3vw, 2.25rem); align-items: start; }
+@media (max-width: 760px) { .flow-body { grid-template-columns: 1fr; } }
+
+.flow-canvas, .wipe-canvas { position: relative; aspect-ratio: 1 / 1; overflow: hidden; border-radius: 3px; background: var(--panel); }
+.flow-canvas img, .flow-layers img, .wipe-canvas img {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover;
+}
+/* the photo is lightened so both ends of the diverging scale read on top of it */
+.flow-base, .wipe-base { filter: saturate(0.35) brightness(1.18) contrast(0.85); }
+.flow-layers img { opacity: 0; image-rendering: pixelated; will-change: opacity; }
+.flow-layers img.smooth { image-rendering: auto; }
+
+.flow-target { font: 600 1.25rem/1.3 var(--sans); margin: 0 0 0.9rem; }
+.flow-target small { font: 500 0.92rem/1 var(--mono); color: var(--muted); margin-left: 0.35rem; }
+
+.flow-ladder { list-style: none; margin: 0 0 1.1rem; padding: 0; display: grid; gap: 0.3rem; }
+.flow-ladder li {
+  display: grid; grid-template-columns: 1fr auto; gap: 0.75rem; align-items: center;
+  font: 500 0.92rem/1.2 var(--sans); color: var(--muted);
+  padding: 0.45rem 0.7rem; border-radius: 4px; border-left: 3px solid var(--rule);
+  cursor: pointer; transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.flow-ladder li small { font: 400 0.82rem/1 var(--mono); }
+.flow-ladder li.on { color: var(--ink); background: var(--panel); border-left-color: var(--for); }
+.flow-ladder li.done { border-left-color: color-mix(in srgb, var(--for) 40%, var(--rule)); }
+
+.flow-readout { border-top: 1px solid var(--rule); padding-top: 0.9rem; }
+.flow-title { font: 600 1.05rem/1.3 var(--sans); margin: 0; }
+.flow-res { font: 400 0.92rem/1.4 var(--mono); color: var(--muted); margin: 0.2rem 0 0.8rem; }
+.flow-sum { display: grid; grid-template-columns: 1fr auto; gap: 0.35rem 0.75rem; align-items: center; font: 500 0.9rem/1.2 var(--sans); }
+.flow-sum-label { grid-column: 1 / -1; color: var(--muted); }
+.flow-meter { position: relative; height: 0.5rem; border-radius: 999px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--rule); }
+.flow-meter-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; background: var(--for); width: 50%; transition: width 0.15s linear; }
+/* tick at a sum of exactly 1 (the meter spans 0 to 2) */
+.flow-meter-one { position: absolute; left: 50%; top: -0.25rem; bottom: -0.25rem; width: 2px; background: var(--ink); }
+.flow-sum-value { font: 500 0.95rem/1 var(--mono); font-variant-numeric: tabular-nums; }
+
+.flow-controls { display: flex; align-items: center; gap: 1rem; margin: 1.25rem 0 0; }
+.flow-play {
+  flex: none; font: 600 0.95rem/1 var(--sans); color: var(--paper); background: var(--for);
+  border: 0; border-radius: 999px; padding: 0.7rem 1.25rem; cursor: pointer; min-width: 5.5rem;
+}
+.flow-play:hover { filter: brightness(1.08); }
+.flow-slider, .wipe-slider { -webkit-appearance: none; appearance: none; background: transparent; }
+.flow-slider { flex: 1; height: 2rem; cursor: pointer; }
+.flow-slider::-webkit-slider-runnable-track {
+  height: 0.4rem; border-radius: 999px;
+  background: linear-gradient(90deg, var(--for) var(--p, 0%), var(--rule) var(--p, 0%));
+}
+.flow-slider::-moz-range-track { height: 0.4rem; border-radius: 999px; background: var(--rule); }
+.flow-slider::-moz-range-progress { height: 0.4rem; border-radius: 999px; background: var(--for); }
+.flow-slider::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 1.3rem; height: 1.3rem; margin-top: -0.45rem;
+  border-radius: 50%; background: var(--paper); border: 3px solid var(--for);
+}
+.flow-slider::-moz-range-thumb { width: 1.1rem; height: 1.1rem; border-radius: 50%; background: var(--paper); border: 3px solid var(--for); }
+.flow-ticks { display: flex; justify-content: space-between; font: 500 0.85rem/1 var(--sans); color: var(--muted); margin: 0.35rem 0 0 6.5rem; }
+.flow-note { font-size: 1rem; color: var(--muted); margin-top: 1rem; }
+
+/* ---------- comparison wipe ---------- */
+.wipe-figure { max-width: 30rem; }
+.wipe-layer { position: absolute; inset: 0; }
+.wipe-left { clip-path: inset(0 calc(100% - var(--x, 50%)) 0 0); }
+.wipe-right { clip-path: inset(0 0 0 var(--x, 50%)); }
+.wipe-handle { position: absolute; top: 0; bottom: 0; left: var(--x, 50%); width: 2px; margin-left: -1px; background: var(--paper); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25); pointer-events: none; }
+.wipe-handle span {
+  position: absolute; top: 50%; left: 50%; width: 2.2rem; height: 2.2rem; margin: -1.1rem 0 0 -1.1rem;
+  border-radius: 50%; background: var(--paper); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+.wipe-handle span::before, .wipe-handle span::after {
+  content: ""; position: absolute; top: 50%; margin-top: -0.3rem; border: 0.3rem solid transparent;
+}
+.wipe-handle span::before { left: 0.25rem; border-right-color: var(--ink); }
+.wipe-handle span::after { right: 0.25rem; border-left-color: var(--ink); }
+.wipe-tag {
+  position: absolute; top: 0.6rem; font: 600 0.8rem/1 var(--sans); color: #18202c;
+  background: rgba(255, 255, 255, 0.85); border-radius: 999px; padding: 0.35rem 0.6rem; pointer-events: none;
+}
+.wipe-tag-left { left: 0.6rem; }
+.wipe-tag-right { right: 0.6rem; }
+/* the range input covers the picture so dragging anywhere moves the divider */
+.wipe-slider { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+.wipe-slider:focus-visible + * { outline: none; }
+.wipe-canvas:focus-within { outline: 2px solid var(--for); outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .flow-meter-fill, .flow-ladder li { transition: none; }
+}
