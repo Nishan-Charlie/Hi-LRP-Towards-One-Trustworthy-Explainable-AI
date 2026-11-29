@@ -9,6 +9,29 @@ This file is private: it sits in the paper folder, which is never committed.
 
 ## 0. Latest (2026-11-28, evening): read this first
 
+**Night update (medical data replaced):**
+- You said Kvasir isn't a good candidate, and I agree: one large polyp per image never tests small or multiple findings. **New medical sets (your choice: both):**
+  - **ChestX-Det** (open): 3,578 NIH chest X-rays with radiologist masks for 13 findings. Median finding 1.8% of the image, 40% under 1%, median 3 findings per image, 66–76% of images with 2+ types.
+  - **CheXlocalize** (needs your Stanford AIMI login): radiologist masks for 10 findings, the benchmark of the Nature Machine Intelligence 2022 saliency study. **Your action: download it from https://stanfordaimi.azurewebsites.net/datasets/23c56a0d-15de-405b-87c8-99c30138950c (free account plus research-use agreement) and tell me where it is.**
+- **Models:** **CheXzero** (official, Nature BME 2022, MIT, CLIP ViT-B/32 trained on MIMIC-CXR) and **BiomedCLIP**. No fine-tuning.
+- **Protocol:** every (image, finding) pair, other findings as distractors. HiLRP setting chosen on a dev split (every 9th train image), headline on the official 553-image test set. Code: `scripts/eval/cxr_eval.py`; queue: `cxr_pool.sh`.
+- **Dev-split selection done (ChestX-Det, 276 images, 579 findings), fixed before any test number:**
+
+  | Model | Candidate | SRG | Pointing | RMA − a | Cons. |
+  |---|---|---|---|---|---|
+  | CheXzero | CP, γ 0.25 | 0.127 | 0.223 | 0.050 | 0.69 |
+  | CheXzero | **CP, γ 0.1 (chosen)** | **0.144** | 0.238 | 0.052 | 0.91 |
+  | BiomedCLIP | CP, γ 0.25 | 0.183 | 0.143 | 0.051 | 0.20 |
+  | BiomedCLIP | CP, γ 0.1 | 0.238 | 0.176 | 0.053 | 0.22 |
+  | BiomedCLIP | AttnLRP, γ 0.25 | 0.191 | 0.218 | 0.062 | 0.09 |
+  | BiomedCLIP | **AttnLRP, γ 0.1 (chosen)** | **0.265** | 0.233 | 0.065 | 0.12 |
+
+  - BiomedCLIP, AttnLRP vs CP at γ 0.1, paired: SRG +0.027 [0.018, 0.036], pointing +0.057 [0.035, 0.080].
+  - BiomedCLIP is weak on chest X-rays (zero-shot 35% vs CheXzero 74%), so **CheXzero is the main chest X-ray model**.
+  - Findings under 1% of the image are hard (pointing about 0.03 for HiLRP). Whether they are hard for every method will be clear from Grad-CAM, which runs next on the same images.
+- **Kvasir** finishes and gets one honest sentence (large single lesion: Grad-CAM wins). **ISIC was dropped.**
+- **Bug found while wiring CheXzero:** the CLIP port applied no rules on the servers' open_clip. Fixed, with a new test; the paper's CLIP figures must be re-run (section 3).
+
 **Late evening update:**
 - **Decisions taken** on your instruction "use what you recommend": see section 7. Biggest changes: γ = 0.1 is the default, and the attention rule is now chosen per family on the dev split (CP-LRP for Swin/PVT/MaxViT/MobileViT-v2, AttnLRP attention for EfficientViT/MobileViT-v1/ViT).
 - **Every XAI method on every dataset:** I checked coverage and found gaps (e.g. ViT and MaxViT on full ImageNet-S had almost no baselines, and VOC had no AttnLRP). I added the methods a reviewer may ask for: **Saliency, GradientSHAP, Grad-CAM++, LayerCAM (2021), HiResCAM (2020), XGrad-CAM (2020), Score-CAM (2020), RISE**, and for ViT **Attention Rollout and Chefer's GAE (2021)**. A shared work pool (`pool.sh`, `cells.txt`, 317 cells, priority-ordered) now runs on all three servers: 5 workers, each claiming cells through a lock so nothing runs twice. Order: core gaps → new methods on COCO/VOC → the same on ImageNet-S → Score-CAM/RISE → MobileViT on every set → ObjectNet.
@@ -180,6 +203,7 @@ This file is private: it sits in the paper folder, which is never committed.
 | **MobileViT-v1 (`mobilevit_s`) is routed to the v2 port**, which has no rule for standard attention or LayerNorm (found today) | HiLRP on MobileViT-v1 is not HiLRP: attention and LayerNorm run the plain gradient | **To fix** (section 6) |
 | **Grad-CAM on ViT-B in the new eval script**: pointing 0.035, below random (found today) | The baseline is broken, not the method (the paper's old bench gives 0.93) | **To fix** before any ViT row is reported |
 | Server crashes: out of GPU memory on SmoothGrad (MaxViT and PVT on VOC) | Two missing cells | Re-run when the GPU is free (the queue skips finished cells) |
+| **CLIP port applied no rules on open_clip ≥ 3 (found 2026-11-28, night).** open_clip 4.2.2 builds CLIP ViTs from its own `Attention` (not `nn.MultiheadAttention`), a `LayerNorm` subclass that overrides `forward`, and `QuickGELU`. The port patched only the torch classes. | On OpenAI-format CLIP models, HiLRP had no CP-LRP attention, no LayerNorm identity rule and no QuickGELU rule: effectively Gradient × Input with γ on Linear layers. **The paper's CLIP section (OpenAI ViT-B/16, QuickGELU) is affected if it was produced on open_clip ≥ 3; its figures must be re-run.** BiomedCLIP is not affected (timm trunk, ViT port). | Fixed in `hilrp/clip_lxt.py` (patches open_clip's classes, CP rule for its Attention, unsupported variants raise). New audit `hilrp/tests_backend/test_clip_port.py` (rule coverage and forward equivalence on real open_clip ViTs): the ViT-B/32 case passes; the ViT-B/16 case is still running on the busy CPU. |
 
 ---
 
@@ -534,8 +558,14 @@ Three ideas, each tested on the dev split with the same selection rule:
 | Centre Gaussian (no model) | 0.477 | 0.664 | 0.093 | 0.378 | 0.099 |
 | Edges (no model) | 0.041 | 0.125 | 0.036 | 0.226 | 0.059 |
 | Random | 0.164 | 0.283 | 0.000 | 0.154 | 0.011 |
-| Integrated Gradients | running | | | | |
-| HiLRP | queued | | | | |
+| Integrated Gradients | 0.668 | 0.809 | 0.162 | 0.311 | **0.261** |
+| HiLRP (CP-LRP, γ 0.25) | 0.374 | 0.553 | 0.133 | 0.369 | 0.229 |
+
+**Kvasir final (2026-11-29):**
+- Grad-CAM is best on localization.
+- Integrated Gradients is best on SRG.
+- HiLRP's SRG (0.229) is just above Grad-CAM's (0.223), but its localization is second-tier.
+- This is reported in one sentence as the large-single-lesion case. The medical headline moves to chest X-rays.
 
 *Update, 17:20 UTC:* Integrated Gradients finished: pointing 0.668, RMA − area 0.162, RRA 0.311, **SRG 0.261 (the best SRG so far)**. HiLRP (CP-LRP, γ = 0.25) is running on all 1,000.
 
@@ -567,7 +597,13 @@ So far, Grad-CAM is far ahead of everything on Kvasir, and well above the centre
 | 5 | EfficientViT/MobileViT conservation: research a "middle rule" first (b), fall back to honest reporting (a) | **Yes** | Starts after the fill pool. The abstract and contribution 3 must not keep "conservation-valid on all five" either way. |
 | 6 | Video transformers after R1 | **Yes** | TimeSformer and VideoMAE on Kinetics-400 first. |
 | 7 | Exclude void pixels when scoring Cityscapes/ADE20K, for every method | **Yes** | To implement in `seg_eval.py`, then re-score. |
-| 8 (new) | **Attention rule per family, by the stated dev rule (SRG first, ties to conservation)** | **Yes** | Dev, paired: CP-LRP is significantly better on SRG for Swin (+0.008), PVT (+0.004) and MaxViT (+0.002). AttnLRP's rule is significantly better for EfficientViT (+0.006), MobileViT-v1 (+0.005) and ViT (+0.005). MobileViT-v2 is identical (its attention isn't softmax). So: **CP-LRP for Swin, PVT, MaxViT and MobileViT-v2; AttnLRP attention for EfficientViT, MobileViT-v1 and ViT.** These differences were measured at γ = 0.25; the γ = 0.1 + AttnLRP-attention combination is being confirmed on dev now (ampere). On ViT, the switch also lifts pointing from 0.29 to 0.58. Paper framing: the rule is chosen per family by a stated test, and the ablation table shows both. |
+| 8 (new) | **Attention rule per family, by the stated dev rule (SRG first, ties to conservation)** | **Yes** | Dev, paired: CP-LRP is significantly better on SRG for Swin (+0.008), PVT (+0.004) and MaxViT (+0.002). AttnLRP's rule is significantly better for EfficientViT (+0.006), MobileViT-v1 (+0.005) and ViT (+0.005). MobileViT-v2 is identical (its attention isn't softmax). So: **CP-LRP for Swin, PVT, MaxViT and MobileViT-v2; AttnLRP attention for EfficientViT, MobileViT-v1 and ViT.** These differences were measured at γ = 0.25. **Confirmed at γ = 0.1 (2026-11-29):**
+- EfficientViT: AttnLRP attention still wins SRG (+0.009 [0.006, 0.013]). Final setting: AttnLRP attention + γ 0.1.
+- MobileViT-v1: AttnLRP attention still wins (+0.008 [0.005, 0.011]). Final setting: AttnLRP attention + γ 0.1.
+- **ViT: now a tie** (−0.0005 [−0.003, +0.002]), so the tie-break (conservation, 0.49 vs 0.11) keeps **CP-LRP**.
+- MobileViT-v2: identical; CP-LRP.
+- **Final:** CP-LRP for Swin, PVT, MaxViT, ViT and MobileViT-v2; AttnLRP attention for EfficientViT and MobileViT-v1; γ = 0.1 everywhere. Full-set runs of the two switched families are queued at the top of the pool.
+- Paper framing: the rule is chosen per family by a stated test, and the ablation table shows both. |
 
 The original questions, kept for the record:
 
