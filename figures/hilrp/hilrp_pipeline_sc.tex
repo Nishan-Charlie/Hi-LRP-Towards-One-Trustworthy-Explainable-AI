@@ -1,0 +1,184 @@
+% HiLRP method overview (paper Fig. 2), authored at print width: included at \linewidth (13.2 cm in
+% elsarticle review), so the smallest text (\scriptsize) prints at about 7 pt.
+% (a) one backward pass over a hierarchical ViT (Swin layout), (b) one attention block under CP-LRP,
+% (c) patch merging, (d) the four primitives. Colors: P1 linear blue, P2 bilinear orange,
+% P3 normalization/gate purple, P4 reindex green, relevance red.
+% Every rule and number in it is stated in the main text (Eqs. 1-5, Lemma 1, Sections 3.3-3.6).
+% Heatmap: HiLRP on Swin-B at the final settings (gamma = 0.1), the map of Fig. 1
+% (results/cheetah_tmp, drawn as Fig. 1 draws it).
+% Compile: pdflatex hilrp_pipeline_sc.tex   (from figures/hilrp/, needs hilrp_fig_*.png)
+\documentclass[tikz,border=1pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{helvet}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\renewcommand{\familydefault}{\sfdefault}
+\usetikzlibrary{positioning,arrows.meta,calc,backgrounds,fit}
+
+\definecolor{linC}{RGB}{31,78,145}
+\definecolor{bilC}{RGB}{192,96,10}
+\definecolor{gateC}{RGB}{122,44,140}
+\definecolor{permC}{RGB}{34,110,50}
+\definecolor{relC}{RGB}{176,20,30}
+
+\begin{document}
+\begin{tikzpicture}[
+  op/.style={draw, rounded corners=2pt, minimum height=8.5mm, minimum width=15mm, inner sep=2pt,
+             align=center, font=\footnotesize, line width=0.8pt, fill=white},
+  lin/.style={op, draw=linC, fill=linC!8},
+  bil/.style={op, draw=bilC, fill=bilC!12},
+  gate/.style={op, draw=gateC, fill=gateC!8},
+  perm/.style={op, draw=permC, fill=permC!8},
+  io/.style={op, draw=black!60, fill=black!4},
+  stage/.style={op, draw=black!65, fill=black!6},
+  fwd/.style={-{Stealth[length=2mm]}, line width=0.7pt, draw=black!75},
+  rel/.style={-{Stealth[length=2.4mm]}, line width=1.1pt, draw=relC},
+  flab/.style={font=\scriptsize, fill=white, inner sep=1pt},
+  rlab/.style={font=\scriptsize, text=relC, fill=white, inner sep=1pt},
+  rul/.style={font=\scriptsize, align=center},
+  ptitle/.style={font=\small\bfseries, anchor=north west},
+  panel/.style={draw=black!30, rounded corners=4pt, line width=0.6pt, fill=black!2, anchor=south west},
+]
+
+% =================== (a) one backward pass ===================
+\begin{scope}[yshift=11.0cm]
+\node[panel, minimum width=13.6cm, minimum height=7.0cm] at (0, 0) {};
+\node[ptitle] at (0.1, 6.92) {(a) One backward pass over a hierarchical ViT (Swin layout shown)};
+
+\node[inner sep=0, draw=black!60, line width=0.7pt] (img) at (1.05, 4.75)
+  {\includegraphics[width=1.65cm]{hilrp_fig_input.png}};
+\node[font=\scriptsize, above=1pt of img] {input $x$};
+
+\node[lin]   (pe) at (3.35, 4.75) {Patch embed\\[-2pt]\scriptsize conv};
+\node[stage, minimum width=21mm] (s1) at (5.95, 4.75) {Stage 1\\[-2pt]\scriptsize $L_1$ blocks (b), $56^2$};
+\node[perm]  (pm) at (8.55, 4.75) {Patch\\[-2pt]merging (c)};
+\node[stage] (s2) at (11.0, 4.75) {Stage 2\\[-2pt]\scriptsize $28^2$};
+\node[font=\normalsize] (dots) at (11.0, 2.4) {$\cdots$};
+\node[stage] (s4) at (8.55, 2.4) {Stage 4\\[-2pt]\scriptsize $7^2$};
+\node[op]    (hd) at (5.95, 2.4) {LN, pool,\\[-2pt]head};
+\node[io, minimum width=12mm] (lg) at (3.35, 2.4) {$f_c(x)$};
+
+\node[rul, text=linC]     at (3.35, 5.52) {P1: $\gamma$-rule};
+\node[rul, text=black!65] at (5.95, 5.65) {CP attention, identity\\[-2pt]LN/GELU, $\gamma$ MLP};
+\node[rul, text=permC]    at (8.55, 5.65) {P4 concat, P3 LN,\\[-2pt]P1 $\gamma$-rule};
+\node[rul, text=black!65] at (5.95, 3.17) {P3 identity, P1 $\gamma$};
+
+\draw[fwd] (img) -- (pe);
+\draw[fwd] (pe) -- (s1);
+\draw[fwd] (s1) -- (pm);
+\draw[fwd] (pm) -- (s2);
+\draw[fwd] (s2) -- (dots);
+\draw[fwd] (dots) -- (s4);
+\draw[fwd] (s4) -- (hd);
+\draw[fwd] (hd) -- (lg);
+
+% relevance: row 2 from the logit to the right, up the right side, row 1 back to the patch embedding
+\draw[rel] (lg.south) to[bend right=28] node[rlab, below=1pt]{seed $R = f_c(x)$} (hd.south);
+\draw[rel] (hd.south) to[bend right=28] (s4.south);
+\draw[rel] (s4.south) to[bend right=28] (dots.south);
+\draw[rel] (dots.east) to[out=0, in=0, looseness=1.5] (s2.east);
+\draw[rel] (s2.south) to[bend left=24] node[rlab, below=1pt]{$\gamma$ split, exact regroup} (pm.south);
+\draw[rel] (pm.south) to[bend left=24] (s1.south);
+\draw[rel] (s1.south) to[bend left=24] node[rlab, below=1pt]{value path (b)} (pe.south);
+
+% pixel output: HiLRP on Swin-B at the final settings
+\node[inner sep=0, draw=relC, line width=0.8pt] (heat) at (1.05, 2.15)
+  {\includegraphics[width=1.65cm]{hilrp_fig_heatmap.png}};
+\node[font=\scriptsize, text=relC, anchor=north, align=center, inner sep=1pt] at (1.05, 1.28)
+  {$R(x)$, Swin-B,\\[-2pt]$\gamma = 0.1$};
+\draw[rel] (pe.south west) to[out=-125, in=50]
+  node[rlab, pos=0.55, left=2pt, align=right]{$\gamma$ conv\\[-2pt]to pixels} (heat.north east);
+
+% conservation ribbon
+\node[draw=relC!70, rounded corners=3pt, fill=relC!4, inner sep=3pt, text width=10.6cm,
+      font=\scriptsize, align=center, anchor=south] at (7.9, 0.15)
+  {\textbf{Each step conserves relevance} (Lemma 1): permutations exactly, linear maps up to bias
+   and stabilizer (merge step: $3{\times}10^{-16}$ in float64). The pixel-level sum is measured, not assumed.};
+\end{scope}
+
+% =================== (b) attention block under CP-LRP ===================
+\begin{scope}[yshift=5.6cm]
+\node[panel, minimum width=13.6cm, minimum height=5.2cm] at (0, 0) {};
+\node[ptitle] at (0.1, 5.12) {(b) Attention under CP-LRP (default): relevance takes the value path};
+
+\node[io]   (bx)  at (0.9, 2.5) {tokens\\[-2pt]$X$};
+\node[lin, minimum width=11mm, fill=linC!3, draw=linC!50] (bwq) at (2.75, 3.85) {$W_Q$};
+\node[lin, minimum width=11mm, fill=linC!3, draw=linC!50] (bwk) at (2.75, 2.8) {$W_K$};
+\node[lin, minimum width=11mm] (bwv) at (2.75, 1.5) {$W_V$\\[-2pt]\scriptsize P1 $\gamma$};
+\node[bil, minimum width=15mm, fill=bilC!4, draw=bilC!50]  (bqk) at (5.05, 3.32) {$QK^{\top}\!/\sqrt{d}$};
+\node[gate, minimum width=13mm, fill=gateC!4, draw=gateC!50] (bsm) at (7.25, 3.32) {softmax};
+\node[bil]  (bav) at (8.85, 1.5)  {$A V$\\[-2pt]\scriptsize P2};
+\node[lin, minimum width=11mm]  (bwo) at (11.25, 1.5) {$W_O$\\[-2pt]\scriptsize P1 $\gamma$};
+\node[io, minimum width=9mm]   (bout) at (12.95, 1.5) {$y$};
+
+\draw[fwd] (bx) -- (bwq);
+\draw[fwd] (bx) -- (bwk);
+\draw[fwd] (bx) -- (bwv);
+\draw[fwd] (bwq) -- (bqk);
+\draw[fwd] (bwk) -- (bqk);
+\draw[fwd] (bqk) -- (bsm);
+\draw[fwd] (bsm.east) to[out=0, in=90] node[flab, pos=0.35, right=1pt]{$A$} (bav.north);
+\draw[fwd] (bwv.east) -- node[flab, pos=0.5, above=1pt]{$V$} (bav.west);
+\draw[fwd] (bav) -- node[flab, above=1pt, text=permC]{P4 heads} (bwo);
+\draw[fwd] (bwo) -- (bout);
+
+\node[rul, text=black!50] at (5.3, 4.4) {query/key path and position bias: no relevance};
+\node[rul, text=gateC, anchor=west, align=left] at (9.4, 3.95)
+  {$A$ detached (P3): a constant\\[-2pt]gate, carries no relevance};
+\node[rul, text=bilC, anchor=west, align=left] at (9.9, 2.75)
+  {with $A$ fixed, $AV$ is\\[-2pt]linear in $V$: conserves};
+
+\draw[rel] (bout.south) to[bend left=32] node[rlab, below=1pt]{$R^{(y)}$} (bwo.south);
+\draw[rel] (bwo.south) to[bend left=32] (bav.south);
+\draw[rel] (bav.south) .. controls +(0,-0.75) and +(0,-0.75) ..
+  node[rlab, pos=0.5, below=1pt]{all relevance through the value path} (bwv.south);
+\draw[rel] (bwv.west) to[bend left=22] node[rlab, pos=0.5, below left=0pt]{$R^{(X)}$} (bx.south);
+\end{scope}
+
+% =================== (c) patch merging ===================
+\node[panel, minimum width=6.7cm, minimum height=5.4cm] at (0, 0) {};
+\node[ptitle] at (0.1, 5.32) {(c) Patch merging};
+
+\node[draw=black!60, fill=linC!14,  minimum size=5mm, inner sep=0, font=\scriptsize] (t0) at (0.65, 3.3) {$a_1$};
+\node[draw=black!60, fill=bilC!18,  minimum size=5mm, inner sep=0, font=\scriptsize] (t1) at (1.15, 3.3) {$a_2$};
+\node[draw=black!60, fill=permC!14, minimum size=5mm, inner sep=0, font=\scriptsize] (t2) at (0.65, 2.8) {$a_3$};
+\node[draw=black!60, fill=gateC!12, minimum size=5mm, inner sep=0, font=\scriptsize] (t3) at (1.15, 2.8) {$a_4$};
+\node[draw=relC!60, dashed, rounded corners=1pt, inner sep=2pt, fit=(t0)(t1)(t2)(t3)] (tg) {};
+\node[font=\scriptsize, text=black!60] at (0.9, 2.25) {$2{\times}2$ tokens};
+
+\node[perm, minimum width=10mm, minimum height=12mm] (cc) at (2.45, 3.05) {concat\\[-2pt]\scriptsize P4};
+\node[gate, minimum width=9mm] (cn) at (3.65, 3.05) {LN\\[-2pt]\scriptsize P3};
+\node[lin, minimum width=9mm]  (cw) at (4.8, 3.05) {$W$\\[-2pt]\scriptsize P1 $\gamma$};
+\node[io, minimum width=7mm, minimum height=7mm] (cy) at (5.95, 3.05) {$y$};
+
+\draw[fwd] (tg.east) -- (cc.west);
+\draw[fwd] (cc) -- (cn);
+\draw[fwd] (cn) -- (cw);
+\draw[fwd] (cw) -- (cy);
+
+\draw[rel] (cy.north) to[out=120, in=60, looseness=0.6]
+  node[rlab, pos=0.5, below=1pt]{$R_y$ split by $\gamma$-rule shares} (tg.north);
+
+\node[font=\footnotesize, text=relC] at (3.35, 1.55)
+  {$R_{a_p}=\displaystyle\sum_o \frac{a_p\,(W_{o,p})^+}{\sum_{p'} a_{p'}\,(W_{o,p'})^+ + \epsilon}\,R_{y,o}$};
+\node[rul, text=black!65, align=left, anchor=north west] at (0.15, 0.85)
+  {$z^{+}$ rule shown; it runs in its signed $\gamma$ form. Regroup\\[-2pt]
+   and cyclic shift are permutations: exact.};
+
+% =================== (d) four primitives ===================
+\node[panel, minimum width=6.7cm, minimum height=5.4cm] at (6.9, 0) {};
+\node[ptitle] at (7.0, 5.32) {(d) Four conserving primitives};
+
+\foreach \y/\c/\t in {
+  4.25/linC/{\textbf{P1 linear}: $Q/K/V/O$, MLP, conv, pool\\[-1pt]$\to$ $\gamma$-rule},
+  3.3/bilC/{\textbf{P2 bilinear}: $QK^{\top}$, $AV$, linear attention\\[-1pt]$\to$ split, or CP: detach one factor},
+  2.35/gateC/{\textbf{P3 normalize/gate}: softmax, LN, GELU,\\[-1pt]gates, denominators $\to$ detach: identity},
+  1.4/permC/{\textbf{P4 reindex}: heads, windows, shifts,\\[-1pt]merges $\to$ permutation, exact}} {
+  \fill[\c!25] (7.15, \y-0.13) rectangle ++(0.26, 0.26);
+  \draw[\c, line width=0.7pt] (7.15, \y-0.13) rectangle ++(0.26, 0.26);
+  \node[rul, anchor=west, align=left, font=\footnotesize] at (7.5, \y) {\t};
+}
+\node[rul, text=black!65, anchor=west, align=left, font=\scriptsize\itshape] at (7.15, 0.45)
+  {Any arrangement of the four is covered with no new\\[-2pt]derivation; an operation outside them needs one rule.};
+\end{tikzpicture}
+\end{document}

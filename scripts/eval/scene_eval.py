@@ -284,7 +284,7 @@ def main():
     hcfg = {}
     for kv in filter(None, a.hilrp_config.split(",")):
         k, v = kv.split("=")
-        hcfg[k] = float(v) if k == "gamma" else v
+        hcfg[k] = float(v) if k in ("gamma", "conv_gamma") else v
     method_tag = a.method + "".join(f"_{k}-{v}" for k, v in sorted(hcfg.items()))
     tag = f"_part{part}of{n_parts}" if n_parts > 1 else ""
     out = os.path.join(a.out, f"{a.dataset}__{a.model}__{method_tag}{tag}.npz")

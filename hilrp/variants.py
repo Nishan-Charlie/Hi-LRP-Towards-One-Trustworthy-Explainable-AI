@@ -21,7 +21,11 @@ operation gets without it, so the ablation can separate what each rule adds:
          'lrp0'     LRP-0 (epsilon 1e-6) on those layers instead
   pixel  'gamma'    the gamma rule on the pixel layer (HiLRP's published setting)
          'zbox'     the bounded z^B rule there (Montavon et al., 2019)
-  gamma  the gamma of the Linear / Conv2d rule (default 0.25)
+  gamma  the gamma of the Linear rule, and of the Conv2d rule unless the port
+         sets its own conv gamma (default 0.25)
+  conv_gamma  the gamma of the Conv2d rule; None keeps the port's default, which
+         is `gamma` everywhere except EfficientViT (0.05, its documented
+         split-gamma setting, see efficientvit_lxt.make_composite)
   target 'logit'    explain the raw logit z_c (HiLRP's published setting)
          'centred'  explain z_c - mean_k z_k, the softmax-invariant part of the
                     logit (the contrastive target of CLRP / SGLRP up to a factor
@@ -57,10 +61,12 @@ def is_resolution_reduction(name, module):
     return isinstance(module, nn.Linear) and bool(RR_LINEAR.search(name))
 
 
-def configure(arch, attn="cp", guard="full", rr="gamma", pixel="gamma", gamma=0.25, target="logit"):
+def configure(arch, attn="cp", guard="full", rr="gamma", pixel="gamma", gamma=0.25, target="logit",
+              conv_gamma=None):
     """Return an attribute(model, x, target) function for this configuration."""
     global _CONFIGURED
-    cfg = dict(arch=arch, attn=attn, guard=guard, rr=rr, pixel=pixel, gamma=gamma, target=target)
+    cfg = dict(arch=arch, attn=attn, guard=guard, rr=rr, pixel=pixel, gamma=gamma, target=target,
+               conv_gamma=conv_gamma)
     if _CONFIGURED is not None and _CONFIGURED != cfg:
         raise RuntimeError(f"one configuration per process: already {_CONFIGURED}")
     _CONFIGURED = cfg
@@ -114,6 +120,8 @@ def configure(arch, attn="cp", guard="full", rr="gamma", pixel="gamma", gamma=0.
     takes_attn = "attn_mode" in base.__code__.co_varnames
     if attn != "cp" and not takes_attn:
         raise ValueError(f"{arch}: the port has no attn_mode switch")
+    if conv_gamma is not None and "conv_gamma" not in base.__code__.co_varnames:
+        raise ValueError(f"{arch}: the port has no conv_gamma switch")
 
     def centre(module, args, out):                 # linear and parameter-free: forward-exact up to the shift
         return out - out.mean(-1, keepdim=True)
@@ -121,6 +129,8 @@ def configure(arch, attn="cp", guard="full", rr="gamma", pixel="gamma", gamma=0.
     def attribute(model, x, target=None):
         state["model"], state["x"] = model, x
         kw = dict(gamma=gamma)
+        if conv_gamma is not None:
+            kw["conv_gamma"] = conv_gamma
         if takes_attn:
             kw["attn_mode"] = attn
         handle = model.register_forward_hook(centre) if cfg["target"] == "centred" else None

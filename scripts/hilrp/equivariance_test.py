@@ -41,16 +41,30 @@ def rel_l2(a, b):
 
 
 def main():
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--data", default=os.path.join("data", "ImageNetS", "cache_validation_100.pt"))
+    ap.add_argument("--n", type=int, default=N_IMAGES)
+    ap.add_argument("--gamma", type=float, default=0.25, help="the paper's final setting is 0.1")
+    a = ap.parse_args()
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    data = torch.load(os.path.join("data", "ImageNetS", "cache_validation_100.pt"),
-                      map_location="cpu", weights_only=False)
+    data = torch.load(a.data, map_location="cpu", weights_only=True)
+    print(f"{MODEL}: {min(a.n, len(data))} images from {a.data}, gamma={a.gamma}")
 
     from hilrp.swin_lxt import attribute_swin, ensure_patched
     ensure_patched()
     model = timm.create_model(MODEL, pretrained=True).eval().to(device)
+    mean = torch.tensor(model.pretrained_cfg["mean"], device=device).view(1, 3, 1, 1)
+    std = torch.tensor(model.pretrained_cfg["std"], device=device).view(1, 3, 1, 1)
+
+    def image(r):
+        x = r["image"].unsqueeze(0).to(device)
+        if x.dtype == torch.uint8:                       # sample1000 stores raw pixels
+            x = (x.float() / 255 - mean) / std
+        return x
 
     def hilrp_map(x, target):
-        return attribute_swin(model, x, target=target)["pixel_map"].numpy()
+        return attribute_swin(model, x, target=target, gamma=a.gamma)["pixel_map"].numpy()
 
     def saliency_map(x, target):
         xg = x.clone().requires_grad_(True)
@@ -67,8 +81,8 @@ def main():
 
     for v in SHIFTS:
         drifts, stats = [], {n: [[], []] for n in methods}
-        for idx in range(N_IMAGES):
-            x = data[idx]["image"].unsqueeze(0).to(device)
+        for idx in range(min(a.n, len(data))):
+            x = image(data[idx])
             xs = torch.roll(x, shifts=v, dims=(2, 3))
             with torch.no_grad():
                 l0, l1 = model(x), model(xs)

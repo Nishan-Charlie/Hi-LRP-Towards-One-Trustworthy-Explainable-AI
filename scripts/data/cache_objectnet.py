@@ -39,6 +39,7 @@ import json
 import os
 import random
 import threading
+import time
 import zipfile
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -51,6 +52,7 @@ URL = "https://objectnet.dev/downloads/objectnet-1.0.zip"
 DATA_PWD = b"objectnetisatestset"   # published on objectnet.dev/download.html
 ANN_PWD = b"objectnet1234"          # published in Borji's ObjectNetReanalysis README
 SIDE = 224
+RETRIES = 15                            # with back-off up to 60 s, about 10 minutes per image
 
 
 def read_boxes(ann_zip):
@@ -149,17 +151,18 @@ def build(ann_zip, per_class, out_dir, seed, workers, shard_size, seed_from):
 
     def fetch(item):
         folder, label, fname = item
-        if not hasattr(local, "z"):
-            local.z = RemoteZip(URL)
-        for attempt in range(4):
+        for attempt in range(RETRIES):
             try:
+                if getattr(local, "z", None) is None:
+                    local.z = RemoteZip(URL)          # inside the try: the server's DNS fails now and then
                 raw = local.z.read(f"objectnet-1.0/images/{folder}/{fname}", pwd=DATA_PWD)
                 break
-            except Exception as exc:          # transient HTTP errors: reconnect and retry
-                if attempt == 3:
+            except Exception as exc:          # transient HTTP or DNS errors: wait, reconnect and retry
+                local.z = None
+                if attempt == RETRIES - 1:
                     print(f"  giving up on {folder}/{fname}: {exc}", flush=True)
                     return
-                local.z = RemoteZip(URL)
+                time.sleep(min(60, 2 ** attempt))
         try:
             rec = make_record(raw, folder, label, fname, ids[label], boxes[folder][fname])
         except Exception as exc:              # a corrupt image must not stop the run
@@ -185,7 +188,7 @@ if __name__ == "__main__":
     ap.add_argument("--out-dir", default="data/ObjectNet")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--workers", type=int, default=12)
-    ap.add_argument("--shard-size", type=int, default=1000)
+    ap.add_argument("--shard-size", type=int, default=250)
     ap.add_argument("--seed-from", default=None, help="single-file cache from an earlier run")
     a = ap.parse_args()
     build(os.path.expanduser(a.annotations), a.per_class, os.path.expanduser(a.out_dir), a.seed,

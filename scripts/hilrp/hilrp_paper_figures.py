@@ -164,8 +164,18 @@ def fig_fc_null(get):
             s = get(mod, k, "faithfulness_correlation_std")
             if s is not None:
                 stds.append(s)
-    means = np.array(means)
-    sigma = float(np.median(stds))
+    draw_fc_null(np.array(means), float(np.median(stds)))
+
+
+def fc_from_grid1000(path):
+    """Cell means and per-cell per-image standard deviations of the 1,000-image grid
+    (results/summary1000.json from scripts/hilrp/summarize1000.py)."""
+    import json
+    cells = [c for c in json.load(open(path))["grid"].values() if c["fc_n"] > 1]
+    return np.array([c["fc_mean"] for c in cells]), float(np.median([c["fc_sd"] for c in cells]))
+
+
+def draw_fc_null(means, sigma):
     print(f"  FC cells: n={len(means)}, mean={means.mean():+.4f}, "
           f"max|m|={np.abs(means).max():.3f}, median per-image std={sigma:.3f}")
 
@@ -182,7 +192,7 @@ def fig_fc_null(get):
     lo, hi = means.min(), means.max()
     ax.annotate("All %d model-method cells\nland in $[%+.3f,\\,%+.3f]$"
                 % (len(means), lo, hi),
-                xy=(0.075, 0.32), xytext=(0.17, 0.80), fontsize=7,
+                xy=(max(hi, 0) + 0.012, 0.45), xytext=(0.17, 0.80), fontsize=7,
                 color=C_HOLD, ha="left", va="center", linespacing=1.3,
                 arrowprops=dict(arrowstyle="-|>", color=C_HOLD, lw=0.9))
     ax.text(-0.44, 0.42, "Per-image score noise\n$\\sigma_{\\mathrm{med}}=%.2f$" % sigma,
@@ -192,7 +202,7 @@ def fig_fc_null(get):
     ax.set_yticks([])
     ax.tick_params(axis="x", labelsize=7, length=0)
     ax.set_xlabel("Faithfulness Correlation", fontsize=8)
-    ax.set_ylabel("Relative Density", fontsize=8)
+    ax.set_ylabel("Relative density", fontsize=8)
     for s in ("top", "right", "left"):
         ax.spines[s].set_visible(False)
     ax.spines["bottom"].set_color("#bbb")
@@ -204,6 +214,10 @@ def fig_fc_null(get):
 
 
 if __name__ == "__main__":
+    import sys
+    if "--fc-grid1000" in sys.argv:                  # Figure 3 from the 1,000-image grid only
+        draw_fc_null(*fc_from_grid1000(sys.argv[sys.argv.index("--fc-grid1000") + 1]))
+        sys.exit(0)
     get = load()
     fig_assumption_matrix()
     fig_fc_null(get)

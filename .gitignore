@@ -86,3 +86,6 @@ images/
 !figures/**/*.pdf
 !figures/**/*.tex
 !figures/**/*.xml
+
+# ── Manuscript and reviewer material (private; removed from the history 2026-11-30) ──
+/HiLRP_PatternRecognition__2nd_Copy_/

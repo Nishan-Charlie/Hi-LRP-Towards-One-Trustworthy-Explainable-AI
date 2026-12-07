@@ -68,12 +68,17 @@ def pointing(pm, bboxes):
 
 
 def main():
-    n_images = int(sys.argv[1]) if len(sys.argv) > 1 else 30
+    n_images = int(sys.argv[1]) if len(sys.argv) > 1 else 1000
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    import glob
-    caches = glob.glob(os.path.join("data", "ImageNetS", "cache_validation_*.pt"))
-    cache = max(caches, key=lambda p: int(p.rsplit("_", 1)[-1].split(".")[0]))
-    data = torch.load(cache, map_location="cpu", weights_only=False)
+    cache = sys.argv[2] if len(sys.argv) > 2 else os.path.join("data", "ImageNetS", "sample1000.pt")
+    data = torch.load(cache, map_location="cpu", weights_only=True)
+    im, sd = torch.tensor(MEAN).view(3, 1, 1).float(), torch.tensor(STD).view(3, 1, 1).float()
+    for r in data:
+        if r["image"].dtype == torch.uint8:                                 # evaluation caches: uint8 + pixel mask
+            r["image"] = (r["image"].float() / 255 - im) / sd
+            m = np.unpackbits(np.asarray(r["metadata"]["mask"], dtype=np.uint8))[:224 * 224].reshape(224, 224)
+            ys, xs = np.nonzero(m)
+            r["metadata"]["bboxes"] = [[xs.min() / 224, ys.min() / 224, (xs.max() + 1) / 224, (ys.max() + 1) / 224]]
 
     from hilrp.vit_lxt import attribute_ssl_similarity, ensure_patched
     from hilrp.pvt_lxt import audit_norm_patches
@@ -139,6 +144,8 @@ def main():
     np.save(os.path.join(OUT, "cross_objective_spearman.npy"), M)
 
     # ---- figure: same images, four objectives ----
+    np.savez(os.path.join(OUT, f"per_image_{n_images}.npz"), **{f"{t}_{k}": np.array(v) for t in tags
+             for k, v in per[t].items()})
     ns = min(5, n_images)
     fig, axes = plt.subplots(ns, 1 + len(tags), figsize=(2.1 * (1 + len(tags)), 2.1 * ns))
     for i in range(ns):

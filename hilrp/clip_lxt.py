@@ -28,27 +28,81 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from lxt.efficient.patches import (
-    patch_method, layer_norm_forward,
-    cp_multi_head_attention_forward,
-)
+from lxt.efficient.patches import patch_method, layer_norm_forward
 from .lxt_fixes import non_linear_forward  # in-place-safe identity rule (see lxt_fixes)
 from lxt.efficient.zennit_patches import monkey_patch_zennit
+from lxt.efficient.rules import divide_gradient
 from zennit.composites import LayerMapComposite
 from zennit.rules import Gamma
 
 _PATCHED = False
 
+# Attention rule (as in vit_lxt): 'cp' detaches the softmax; 'attnlrp' keeps the
+# softmax vjp (its Taylor rule) and applies the uniform rule to both bilinear products.
+# Read at call time, so it can be set after patching. Both attention classes a CLIP
+# ViT can be built from honour it: open_clip's own Attention (open_clip >= 4) and
+# nn.MultiheadAttention (open_clip 3.x). Any other value raises.
+ATTN_MODE = "cp"
+ATTN_MODES = ("cp", "attnlrp")
+
+
+def _attn_mode():
+    if ATTN_MODE not in ATTN_MODES:
+        raise ValueError(f"clip_lxt.ATTN_MODE must be one of {ATTN_MODES}, got {ATTN_MODE!r}")
+    return ATTN_MODE
+
+
+def _lrp_softmax_attention(q, k, v, scale, attn_mask, dropout):
+    """softmax(q k^T * scale + mask) v for [B, H, L, d] tensors, with the attention
+    rule of ATTN_MODE. `dropout` is applied to the attention weights."""
+    mode = _attn_mode()
+    attn = (q * scale) @ k.transpose(-1, -2)
+    if mode == "attnlrp":
+        attn = divide_gradient(attn, 2)                       # uniform rule on q@k^T
+    if attn_mask is not None:
+        if attn_mask.dtype == torch.bool:
+            attn = attn.masked_fill(~attn_mask, float("-inf"))
+        else:
+            attn = attn + attn_mask.to(dtype=attn.dtype)
+    attn = dropout(attn.softmax(dim=-1))
+    if mode == "cp":
+        return attn.detach() @ v                              # CP: no relevance through the softmax
+    return divide_gradient(attn @ v, 2)                       # uniform rule; softmax vjp = Taylor
+
+
+def lrp_multi_head_attention_forward(self, query, key, value, key_padding_mask=None, need_weights=True,
+                                     attn_mask=None, average_attn_weights=True, is_causal=False):
+    """nn.MultiheadAttention with the attention rule of ATTN_MODE (self-attention only).
+    LXT's own patch (cp_multi_head_attention_forward) can only do CP, because it detaches
+    the query and key inputs and calls the original forward; with it, 'attnlrp' silently
+    ran as CP on open_clip 3.x. Attention weights are not returned (CLIP never asks)."""
+    if (key is not query or value is not query or key_padding_mask is not None or is_causal
+            or not self._qkv_same_embed_dim or self.bias_k is not None or self.add_zero_attn):
+        raise NotImplementedError("HiLRP CLIP port: unsupported nn.MultiheadAttention call")
+    x = query if self.batch_first else query.transpose(0, 1)          # [N, L, C]
+    N, L, C = x.shape
+    H = self.num_heads
+    q, k, v = F.linear(x, self.in_proj_weight, self.in_proj_bias).chunk(3, dim=-1)
+    q, k, v = (t.reshape(N, L, H, C // H).transpose(1, 2) for t in (q, k, v))
+    if attn_mask is not None and attn_mask.ndim == 3:                 # [N*H, L, L]
+        attn_mask = attn_mask.reshape(N, H, L, L)
+    p = self.dropout if self.training else 0.0
+    out = _lrp_softmax_attention(q, k, v, (C // H) ** -0.5, attn_mask, lambda a: F.dropout(a, p))
+    out = self.out_proj(out.transpose(1, 2).reshape(N, L, C))
+    if not self.batch_first:
+        out = out.transpose(0, 1)
+    return out, None
+
 
 def ensure_patched(verbose=False):
     """Patch the torch building blocks CLIP's image tower is made of.
-    MultiheadAttention -> CP (stop grad through softmax), LayerNorm/GELU ->
-    identity. LayerScale is a per-channel affine and conserves under autograd."""
+    MultiheadAttention -> the ATTN_MODE rule, LayerNorm/GELU -> identity.
+    LayerScale is a per-channel affine and conserves under autograd."""
     global _PATCHED
     if not _PATCHED:
         patch_method(non_linear_forward, nn.GELU, keep_original=True)
         patch_method(layer_norm_forward, nn.LayerNorm)
-        patch_method(cp_multi_head_attention_forward, nn.MultiheadAttention, keep_original=True)
+        patch_method(lrp_multi_head_attention_forward, nn.MultiheadAttention, keep_original=True)
         _patch_open_clip_classes()
         monkey_patch_zennit(verbose=verbose)
         _PATCHED = True
@@ -72,16 +126,10 @@ def cp_open_clip_attention_forward(self, x, k_x=None, v_x=None, attn_mask=None):
         q, k, v = (F.linear(x, self.q_proj_weight, bq), F.linear(x, self.k_proj_weight, bk),
                    F.linear(x, self.v_proj_weight, bv))
     q, k, v = (t.reshape(N, -1, self.num_heads, self.head_dim).transpose(1, 2) for t in (q, k, v))
-    attn = (q * self.scale) @ k.transpose(-1, -2)
-    if attn_mask is not None:
-        if attn_mask.ndim == 3:
-            attn_mask = attn_mask.reshape(N, self.num_heads, L, L)
-        if attn_mask.dtype == torch.bool:
-            attn = attn.masked_fill(~attn_mask, float("-inf"))
-        else:
-            attn = attn + attn_mask.to(dtype=attn.dtype)
-    attn = self.attn_drop(attn.softmax(dim=-1)).detach()      # CP: no relevance through the softmax
-    x = (attn @ v).transpose(1, 2).reshape(N, -1, C)
+    if attn_mask is not None and attn_mask.ndim == 3:
+        attn_mask = attn_mask.reshape(N, self.num_heads, L, L)
+    x = _lrp_softmax_attention(q, k, v, self.scale, attn_mask, self.attn_drop)
+    x = x.transpose(1, 2).reshape(N, -1, C)
     return self.out_drop(self.out_proj(self.ln_inner(x)))
 
 

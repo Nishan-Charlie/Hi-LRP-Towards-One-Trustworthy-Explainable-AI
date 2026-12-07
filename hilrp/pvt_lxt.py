@@ -144,6 +144,8 @@ def attribute_pvt(model, x, target=None, gamma=0.25, conv_gamma=None, attn_mode=
     """
     global ATTN_MODE
     ensure_patched()
+    if attn_mode not in ("cp", "attnlrp"):
+        raise ValueError(f"attn_mode must be 'cp' or 'attnlrp', got {attn_mode!r}")
     ATTN_MODE = attn_mode
     model.eval()
 
