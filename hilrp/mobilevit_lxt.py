@@ -123,8 +123,9 @@ def ensure_patched(verbose=False):
     global _PATCHED
     if not _PATCHED:
         monkey_patch(_mv_mod, patch_map=MOBILEVIT_PATCH_MAP, verbose=verbose)
-        monkey_patch(_norm_mod, patch_map={GroupNorm1: MOBILEVIT_PATCH_MAP[GroupNorm1]},
-                     verbose=verbose)
+        if GroupNorm1 in MOBILEVIT_PATCH_MAP:      # absent when hilrp.variants runs without the guard
+            monkey_patch(_norm_mod, patch_map={GroupNorm1: MOBILEVIT_PATCH_MAP[GroupNorm1]},
+                         verbose=verbose)
         monkey_patch_zennit(verbose=verbose)
         _PATCHED = True
 
@@ -164,6 +165,8 @@ def attribute_mobilevit(model, x, target=None, gamma=0.25, conv_gamma=None, attn
     Returns dict with target, logit, pixel_map [H, W], stage_sums (conservation
     trace at each byobnet stage output, sum(R)/logit).
     """
+    if attn_mode not in ("cp", "attnlrp"):
+        raise ValueError(f"attn_mode must be 'cp' or 'attnlrp', got {attn_mode!r}")
     vit_lxt.ATTN_MODE = attn_mode
     ensure_patched()
     model.eval()

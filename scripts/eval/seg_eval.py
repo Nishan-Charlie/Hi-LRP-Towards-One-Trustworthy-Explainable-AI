@@ -100,6 +100,23 @@ def image_pairs(root):
     return [(ip, os.path.join(root, "annotations", "validation", os.path.basename(ip)[:-4] + ".png")) for ip in imgs]
 
 
+def score_valid(pmap, region, valid):
+    """Localization with the void (unlabelled) pixels left out, for every method alike: the peak is
+    taken over the labelled pixels, and mass and area are fractions of the labelled pixels."""
+    v = valid.ravel()
+    r = region.ravel()[v]
+    p = pmap.ravel()[v]
+    pos = np.clip(p, 0, None)
+    total, k = pos.sum(), int(r.sum())
+    out = {"point_valid": float(r[np.argmax(p)]), "area_valid": float(r.mean()),
+           "energy_valid": float(pos[r].sum() / total) if total > 0 else np.nan, "rra_valid": np.nan}
+    if 0 < k < r.size:
+        out["rra_valid"] = float(r[np.argpartition(-p, k - 1)[:k]].mean())
+    out["energy_excess_valid"] = out["energy_valid"] - out["area_valid"]
+    out["peak_on_void"] = float(not v[np.argmax(pmap.ravel())])
+    return out
+
+
 def region_prob(model, xs, cls, region):
     """Mean class-c probability over a fixed logit-resolution region, per batch item."""
     with torch.no_grad():
@@ -129,7 +146,7 @@ def srg(model, x, pmap, cls, region, blurred, chunk=4):
     return auc(curves[1]) - auc(curves[0])
 
 
-def build_method(name, model):
+def build_method(name, model, gamma=0.25):
     """fn(x, cls, region) -> (pixel map [H, W] numpy, conservation or nan)."""
     from hilrp.segformer_lxt import class_region_score
     if name == "center":
@@ -147,7 +164,7 @@ def build_method(name, model):
         from hilrp.segformer_lxt import attribute_segformer
 
         def h(x, cls, region):
-            r = attribute_segformer(model, x, cls, region=region)
+            r = attribute_segformer(model, x, cls, region=region, gamma=gamma)
             pm = r["pixel_map"].numpy()
             return pm, float(pm.sum() / r["logit"]) if abs(r["logit"]) > 1e-12 else np.nan
         return h
@@ -207,6 +224,7 @@ def main():
     ap.add_argument("--per-image", type=int, default=None, help="classes explained per image (0 = all present)")
     ap.add_argument("--part", default="0/1", help="k/K: this process takes every K-th image")
     ap.add_argument("--size", default=None, help="HxW input size, default the dataset's (e.g. 1024x2048)")
+    ap.add_argument("--gamma", type=float, default=0.25, help="HiLRP's gamma (the paper's final setting is 0.1)")
     ap.add_argument("--out", default="results/seg")
     ap.add_argument("--skip-existing", action="store_true")
     a = ap.parse_args()
@@ -220,7 +238,8 @@ def main():
     per_image = cfg["per_image"] if a.per_image is None else a.per_image
     part, n_parts = (int(v) for v in a.part.split("/"))
     tag = f"_part{part}of{n_parts}" if n_parts > 1 else ""
-    out = os.path.join(a.out, f"{a.dataset}{res_tag}__segformer_b2__{a.method}{tag}.npz")
+    gtag = f"_gamma-{a.gamma:g}" if a.method == "hilrp" and a.gamma != 0.25 else ""
+    out = os.path.join(a.out, f"{a.dataset}{res_tag}__segformer_b2__{a.method}{gtag}{tag}.npz")
     if a.skip_existing and os.path.exists(out):
         print(f"skip {out}")
         return
@@ -228,7 +247,7 @@ def main():
     import hilrp  # noqa: F401  (transformers shim before LXT)
     from transformers import SegformerForSemanticSegmentation
     model = SegformerForSemanticSegmentation.from_pretrained(CKPT).eval().to(dev)
-    fn = None if a.method == "none" else build_method(a.method, model)
+    fn = None if a.method == "none" else build_method(a.method, model, a.gamma)
     import torchvision.transforms.functional as TF
     blur = lambda x: TF.gaussian_blur(x, kernel_size=81, sigma=20.0)
 
@@ -268,6 +287,7 @@ def main():
                    "iou_img": float((gt_c & (pred == c)).sum() / max((gt_c | (pred == c)).sum(), 1)),
                    "n_classes": int(len(np.unique(gt[valid])))}
             row.update(score(pmap, gt_c, others))
+            row.update(score_valid(pmap, gt_c, valid))
             row["srg"] = srg(model, x, pmap, c, region_lo, bx)
             rows.append(row)
             model.zero_grad(set_to_none=True)
@@ -293,7 +313,8 @@ def main():
         f = lambda key: np.nanmean([r[key] for r in rows])
         msg += (f" n_expl={len(rows)} point={f('point'):.3f} RMA-a={f('energy_excess'):+.3f} RRA={f('rra'):.3f} "
                 f"top1%={f('prec_top1'):.3f} halo={f('halo'):.2f} AP={f('ap'):.3f} SRG={f('srg'):+.3f} "
-                f"distractor={f('distractor'):.3f}")
+                f"distractor={f('distractor'):.3f} | void excluded: point={f('point_valid'):.3f} "
+                f"RMA-a={f('energy_excess_valid'):+.3f} RRA={f('rra_valid'):.3f} peak_on_void={f('peak_on_void'):.3f}")
     print(msg + f" -> {out}")
 
 

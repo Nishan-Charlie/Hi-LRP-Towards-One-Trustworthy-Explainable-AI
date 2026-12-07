@@ -3,10 +3,110 @@
 The [README](../README.md) carries the headline result only. Everything else that
 backs the paper, and everything added to the repository since, is here.
 
+- [Revision update (December 2026)](#revision-update-december-2026)
 - [Protocol](#protocol)
 - [Results](#results)
 - [Reproducing each result](#reproducing-results)
 - [Limitations](#limitations)
+
+## Revision update (December 2026)
+
+The sections after this one describe the submitted manuscript. Their HiLRP numbers predate two
+fixes made during the revision: timm's in-place activations (`SiLU(inplace=True)`,
+`Hardswish(inplace=True)`) silently disabled the identity rule (`hilrp/lxt_fixes.py`), and
+MaxViT's own GELU, GELU-tanh, Tanh and squeeze-excitation classes had no rule. They also use
+the older subset protocol (the first 100 cached images, 50 for some baselines, box pointing).
+The revised manuscript replaces every subset experiment with the protocol below; use these
+numbers, not the older ones, when citing the revision.
+
+**Protocol.** One seeded random sample of 1,000 ImageNet-S validation images (614 classes,
+median object area 0.233; `scripts/data/make_sample1000.py`). Pointing is scored against the
+pixel masks; a method that returns no usable map counts as a miss. The grid explains the
+ground-truth class; the conservation table, the Shapley agreement and the layer-wise trace
+explain the predicted class. HiLRP runs at its final settings: γ = 0.1; CP-LRP attention on
+Swin, PVT, ViT, DeiT and MobileViT-v2; AttnLRP attention on EfficientViT and MaxViT;
+γ_conv = 0.02 on EfficientViT. Intervals are 95% bootstrap intervals, paired where two methods
+are compared.
+
+**Pointing Game, eight ViT backbones** (the full 14-method, 10-backbone grid is printed by
+`summarize1000.py`):
+
+| Backbone | HiLRP | AttnLRP | Grad-CAM | best other baseline |
+|---|---|---|---|---|
+| ViT-B/16 | 0.39 | 0.55 | **0.82** | 0.55 (Occlusion) |
+| DeiT-B | 0.74 | 0.70 | **0.78** | 0.74 (Attention-gradient) |
+| Swin-B | 0.80 | 0.82 | **0.83** | 0.82 (Grad-CAM++) |
+| PVT-v2-b2 | **0.84** | 0.65 | 0.57 | 0.74 (SmoothGrad) |
+| MobileViT-v2 | 0.80 | 0.80 | **0.81** | 0.79 (Grad-CAM++) |
+| EfficientViT-B1 | **0.86** | 0.69 | 0.49 | 0.77 (SmoothGrad) |
+| EfficientViT-B2 | **0.87** | 0.73 | 0.32 | 0.77 (SmoothGrad) |
+| MaxViT-S | 0.84 | 0.72 | **0.85** | 0.60 (SmoothGrad) |
+| Mean | **0.77** | 0.71 | 0.68 | |
+
+A random point scores 0.29. Grad-CAM++ returns no usable map on 692 of the 1,000 MaxViT-S
+images.
+
+**Faithfulness Correlation.** All 130 model-method cells have means in [−0.021, +0.038]; the
+median per-image standard deviation is 0.24, so the metric does not separate the methods.
+
+**Conservation** (pointing / relevance sum at the patch embedding / at the pixels, each divided
+by the logit; means):
+
+| Backbone | Naive AttnLRP, γ = 0.25 | Naive AttnLRP, γ = 0.1 | HiLRP |
+|---|---|---|---|
+| Swin-B | 0.80 / 3.20 / 2.53 | 0.74 / 3.86 / 3.13 | 0.78 / 1.31 / 1.09 |
+| PVT-v2-b2 | 0.63 / 0.00 / 0.00 | 0.59 / 0.00 / 0.00 | 0.82 / 0.63 / 0.53 |
+| EfficientViT-B1 | 0.67 / 0.00 / 0.00 | 0.67 / 0.00 / 0.00 | 0.82 / 0.17 / 0.11 |
+| EfficientViT-B2 | 0.70 / 0.00 / 0.00 | 0.75 / 0.00 / 0.00 | 0.83 / 0.13 / 0.09 |
+| MaxViT-S | 0.70 / 0.02 / 0.01 | 0.49 / 0.03 / 0.01 | 0.81 / 0.86 / 0.46 |
+
+HiLRP is not conservation-valid at the pixels on EfficientViT: the BatchNorm-folded
+convolution biases absorb the relevance.
+
+**Shapley agreement** (Spearman with sampled Shapley values over SLIC regions, 64
+permutations):
+
+| Method | Swin-T | PVT-v2 | EfficientViT-B2 |
+|---|---|---|---|
+| HiLRP | **0.557** | **0.560** | **0.516** |
+| Grad-CAM | 0.541 | 0.476 | 0.129 |
+| SmoothGrad | 0.323 | 0.211 | 0.339 |
+| Integrated Gradients | 0.258 | 0.214 | 0.333 |
+| Saliency | 0.135 | 0.129 | 0.277 |
+
+HiLRP minus Grad-CAM, paired: +0.016 [0.009, 0.023], +0.083 [0.074, 0.092],
++0.386 [0.362, 0.411]. Per-cell intervals are about ±0.013 for HiLRP.
+
+**Layer-wise trace** (median relevance sum at the pixels divided by the logit): HiLRP 1.09 on
+Swin-B, 0.53 on PVT-v2, 0.46 on MaxViT-S, 0.49 on ViT-B/16, 0.09 on EfficientViT-B2; naive
+AttnLRP 0.46, 0.01, 0.02, 0.01 and 0.11.
+
+**Segmentation, ADE20K** (SegFormer-B2, 5,795 class regions, γ = 0.1, localization measures
+over labelled pixels): SRG 0.450 against 0.345 for Seg-Grad-CAM, RMA − area 0.288 against
+0.268, pointing 0.72 against 0.22; RRA favours Seg-Grad-CAM (0.59 against 0.48).
+
+**Reproducing.** All commands read `data/ImageNetS/sample1000.pt`; outputs go to `results/`.
+
+```bash
+python scripts/data/make_sample1000.py cache_full.pt data/ImageNetS/sample1000.pt
+S=data/ImageNetS/sample1000.pt
+python scripts/eval/grid1000.py --data $S --model <backbone> --method base          # 11 baselines (+ attention ones on ViT/DeiT)
+python scripts/eval/grid1000.py --data $S --model <backbone> --method attnlrp
+python scripts/eval/grid1000.py --data $S --model <backbone> --method hilrp --hilrp-config gamma=0.1
+python scripts/hilrp/subset_tables.py --data $S --n 1000 --out results/subset1000 --model <backbone> --config gamma=0.1
+python scripts/hilrp/subset_tables.py --data $S --n 1000 --out results/subset1000 --model <backbone> --naive --config gamma=0.25
+python scripts/hilrp/shapley1000.py --model <backbone> --data $S
+python scripts/hilrp/subset_tables.py --data $S --n 1000 --out results/subset1000 --model <backbone> \
+    --shapley-npz results/shapley1000/<backbone>.npz --config gamma=0.1
+python scripts/hilrp/conservation_trace.py <backbone> hilrp 1000
+python scripts/hilrp/summarize1000.py --json results/summary1000.json   # every number above
+python scripts/hilrp/hilrp_paper_figures.py --fc-grid1000 results/summary1000.json   # Fig. 3
+python scripts/hilrp/plot_conservation_trace.py                          # layer-wise trace figure
+```
+
+Use `--hilrp-config attn=attnlrp,gamma=0.1` for MaxViT-S and
+`attn=attnlrp,conv_gamma=0.02,gamma=0.1` for EfficientViT. Run HiLRP and the baselines in
+separate processes (see the protocol note below).
 
 ## Protocol
 

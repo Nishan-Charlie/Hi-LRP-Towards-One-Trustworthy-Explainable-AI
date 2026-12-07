@@ -278,19 +278,32 @@ The lemmas and the full attention-coverage table are in [`docs/METHOD.md`](https
 
 ## Results
 
-Paired per-image Pointing Game, same images for both methods, 95% bootstrap confidence
-intervals, n = 1000.
+Pointing Game on one seeded random sample of 1,000 ImageNet-S validation images
+(`scripts/data/make_sample1000.py`), scored against the pixel masks, explaining the
+ground-truth class; a method that returns no usable map scores a miss. A random point scores
+0.29 (the mean object area). These are the numbers of the revised manuscript.
 
-| Backbone        | Dataset    | HiLRP                    | Grad-CAM             | Paired McNemar |
-| --------------- | ---------- | ------------------------ | -------------------- | -------------- |
-| EfficientViT-B2 | ImageNet-S | **0.936** [0.921, 0.950] | 0.518 [0.486, 0.549] | p = 2.1e-104   |
-| PVT-v2-b2       | ImageNet-S | **0.958** [0.945, 0.970] | 0.846 [0.823, 0.868] | p = 1.3e-24    |
-| EfficientViT-B2 | VOC 2007   | **0.820** [0.795, 0.843] | 0.582 [0.551, 0.612] | p = 3.3e-41    |
-| PVT-v2-b2       | VOC 2007   | **0.865** [0.844, 0.886] | 0.621 [0.591, 0.650] | p = 5.7e-48    |
+| Backbone        | HiLRP    | AttnLRP | Grad-CAM |
+| --------------- | -------- | ------- | -------- |
+| ViT-B/16        | 0.39     | 0.55    | **0.82** |
+| DeiT-B          | 0.74     | 0.70    | **0.78** |
+| Swin-B          | 0.80     | 0.82    | **0.83** |
+| PVT-v2-b2       | **0.84** | 0.65    | 0.57     |
+| MobileViT-v2    | 0.80     | 0.80    | **0.81** |
+| EfficientViT-B1 | **0.86** | 0.69    | 0.49     |
+| EfficientViT-B2 | **0.87** | 0.73    | 0.32     |
+| MaxViT-S        | 0.84     | 0.72    | **0.85** |
+| Mean            | **0.77** | 0.71    | 0.68     |
 
-HiLRP is not best everywhere: Grad-CAM saturates the Pointing Game on Swin and MobileViT-v2.
-The cross-architecture benchmark, agreement with Shapley values, conservation measurements,
-sanity checks and the provenance of every number are in
+HiLRP is not best everywhere: Grad-CAM points better on the plain ViT-B and DeiT-B and is
+within 0.03 of HiLRP on Swin-B, MobileViT-v2 and MaxViT-S. HiLRP's clearest gains are where
+Grad-CAM's spatial assumption breaks (PVT-v2, EfficientViT). On the same 1,000 images, Spearman
+agreement with sampled Shapley values is 0.557 / 0.560 / 0.516 for HiLRP against
+0.541 / 0.476 / 0.129 for Grad-CAM (Swin-T / PVT-v2 / EfficientViT-B2; HiLRP higher on all
+three, paired 95% intervals exclude zero).
+
+The full 14-method grid, conservation, the layer-wise trace, Shapley agreement, the full-set
+evaluations, sanity checks and the provenance of every number are in
 [`docs/RESULTS.md`](https://github.com/Nishan-Charlie/Hi-LRP-Towards-One-Trustworthy-Explainable-AI/blob/main/docs/RESULTS.md).
 
 ## Reproducing the paper
@@ -310,6 +323,12 @@ python scripts/eval/scaled_eval.py stats   efficientvit_b2
 # 3. Benchmark grid: baselines and HiLRP in separate runs
 python -m xai_bench.runner --config configs/full_benchmark_100.yaml
 python -m xai_bench.runner --config configs/hilrp_grid.yaml
+
+# 4. The revision's 1,000-image experiments (see docs/RESULTS.md, "Revision update")
+python scripts/data/make_sample1000.py cache_full.pt data/ImageNetS/sample1000.pt
+python scripts/eval/grid1000.py --data data/ImageNetS/sample1000.pt --model pvt_v2_b2 --method base
+python scripts/eval/grid1000.py --data data/ImageNetS/sample1000.pt --model pvt_v2_b2 --method hilrp --hilrp-config gamma=0.1
+python scripts/hilrp/summarize1000.py --json results/summary1000.json
 ```
 
 The script behind each table and figure is listed in

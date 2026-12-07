@@ -196,8 +196,7 @@ def build_method(name, model_name, visual, direction, gamma=0.25, attn="cp"):
     if name == "hilrp":
         if model_name == "chexzero":
             from hilrp import clip_lxt as port
-            if attn != "cp":
-                raise ValueError("the CLIP port implements CP-LRP attention only")
+            port.ATTN_MODE = attn
         else:
             from hilrp import vit_lxt as port
             port.ATTN_MODE = attn
