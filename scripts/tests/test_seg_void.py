@@ -1,4 +1,8 @@
-"""Void-excluded scoring of the segmentation evaluation (scripts/eval/seg_eval.py)."""
+"""Void-excluded scoring of the segmentation evaluation (scripts/eval/seg_eval.py).
+
+A test of the repository scripts, not of the installed library: it imports from
+scripts/, so it runs from a clone (CI job `scripts`), never under hilrp.tests_backend.
+"""
 import os
 import sys
 

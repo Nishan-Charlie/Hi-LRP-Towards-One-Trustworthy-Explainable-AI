@@ -100,3 +100,23 @@ jobs:
         # coexistence, and bias-free conservation on Swin / PVT-v2.
         working-directory: ${{ runner.temp }}
         run: python -m pytest --pyargs hilrp.tests_backend -v
+
+  scripts:
+    # The evaluation scripts in scripts/ are not part of the installed package, so
+    # their tests run from the checkout, apart from the library suites above.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install CPU torch and the scripts' dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install numpy scipy Pillow pytest
+
+      - name: Run the scripts suite (segmentation scoring with void pixels)
+        run: python -m pytest scripts/tests/ -v

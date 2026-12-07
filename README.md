@@ -364,10 +364,11 @@ The companion benchmark paper, *Does Explainability Transfer?*, has its own repo
 ```bash
 python -m pytest hilrp/tests/ -v            # 24 passed: the rules, float64, no backend needed
 python -m pytest xai_bench/tests/ -v        # benchmark harness: process isolation, seeding
-python -m pytest hilrp/tests_backend/ -v    # 26 passed: the ports on real timm architectures
+python -m pytest hilrp/tests_backend/ -v    # 61 passed: the ports on real timm architectures
+python -m pytest scripts/tests/ -v          # the evaluation scripts (needs scipy, Pillow)
 ```
 
-Run the last one as its own command. Importing a port patches classes for the life of the
+Run the ports suite as its own command. Importing a port patches classes for the life of the
 interpreter. With the library installed from pip and no clone, the same suites run as
 `python -m pytest --pyargs hilrp.tests` and `python -m pytest --pyargs hilrp.tests_backend`.
 
