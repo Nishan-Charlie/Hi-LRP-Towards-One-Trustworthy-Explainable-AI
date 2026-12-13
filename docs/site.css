@@ -363,3 +363,50 @@ pre.out {
 @media (prefers-reduced-motion: reduce) {
   .flow-meter-fill, .flow-ladder li { transition: none; }
 }
+
+/* ---------- project page (index.html): conference project-page layout ----------
+   Centred title block, authors with affiliation marks, filled link buttons, centred
+   section headings, and a single centred reading column. Scoped to body.project so
+   the tutorial keeps its own left-aligned layout. */
+.project { --text: 48rem; }
+.project header { text-align: center; padding: clamp(3rem, 8vw, 5.5rem) 0 0; }
+.project h1 {
+  font: 700 clamp(2rem, 4.4vw, 3.1rem)/1.12 var(--sans);
+  letter-spacing: -0.02em;
+  max-width: 30ch;
+  margin: 0 auto;
+}
+.project .authors {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 0.3rem 1.6rem;
+  font: 500 1.15rem/1.5 var(--sans);
+  margin: 1.6rem 0 0;
+}
+.project .authors span { color: var(--against); }
+.project .affils {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 0.2rem 1.3rem;
+  font: 400 1rem/1.5 var(--sans); color: var(--muted);
+  margin: 0.55rem auto 0; max-width: 52rem;
+}
+.project .authors sup, .project .affils sup { font-size: 0.68em; margin-left: 0.08em; color: var(--muted); }
+.project .affils sup { margin: 0 0.15em 0 0; }
+.project .links { justify-content: center; margin-top: 1.6rem; }
+.project .links a {
+  background: var(--ink); color: var(--paper); border-color: var(--ink);
+  padding: 0.7rem 1.35rem; min-width: 6.5rem; text-align: center;
+}
+.project .links a:hover { background: transparent; color: var(--ink); }
+
+/* one wide column for every figure and interactive, centred under the text column */
+.project main figure, .project .flow, .project .gallery { max-width: 60rem; margin-inline: auto; }
+.project .wipe-figure { max-width: 30rem; }
+.project .teaser { margin: 2.75rem auto 0; }
+.project main section { padding-top: clamp(3rem, 7vw, 4.5rem); }
+.project h2 { text-align: center; font-size: 1.85rem; margin-bottom: 1.25rem; }
+.project .measure { margin-inline: auto; }
+.project .abstract p { text-align: justify; hyphens: auto; }
+.project figure { margin-inline: auto; }
+.project .gallery figure { margin: 0; }   /* auto margins would stop grid items stretching */
+.project figcaption { margin-inline: auto; }
+.project .table-scroll { max-width: 56rem; margin-inline: auto; }
+.project .code { margin-inline: auto; max-width: var(--text); }
+.project footer { text-align: center; }

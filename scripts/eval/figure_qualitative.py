@@ -123,7 +123,6 @@ def plot(a):
     import matplotlib.pyplot as plt
     import matplotlib.patheffects as pe
     from matplotlib.lines import Line2D
-    from matplotlib.colors import LinearSegmentedColormap
     from scipy.ndimage import gaussian_filter
 
     plt.rcParams.update({"font.family": "sans-serif", "font.sans-serif": ["Arial", "Helvetica", "DejaVu Sans"],
@@ -131,7 +130,6 @@ def plot(a):
     INK, MUTED = "#1a1a1a", "#555555"
     POS, NEG = (0.79, 0.09, 0.11), (0.10, 0.32, 0.75)
     TARGET, OTHER, HIT, MISS = "#19d24b", "#19c5e6", "#ffd400", "#ffffff"
-    cmap = LinearSegmentedColormap.from_list("ev", [NEG, (1, 1, 1), POS])
     panels = [np.load(p) for p in a.panels]
     n = len(panels[0]["name"])
     W = a.width
@@ -235,13 +233,9 @@ def plot(a):
          Line2D([], [], color=OTHER, lw=1.5, ls=(0, (2.2, 1.4)), label="Other objects"),
          Line2D([], [], marker="o", ls="", mfc=HIT, mec="black", ms=6, label="Peak on target"),
          Line2D([], [], marker="X", ls="", mfc=MISS, mec="black", ms=6.5, label="Peak off target")]
-    fig.legend(handles=h, loc="upper left", bbox_to_anchor=(0.0, 1 - (yl - 0.06) / H), ncol=2, frameon=False, fontsize=8.5,
-               handlelength=1.6, columnspacing=1.2, handletextpad=0.5, borderaxespad=0, labelspacing=0.35)
-    cb_w = 1.35
-    cax = fig.add_axes([1 - (cb_w + 0.33) / W, 1 - (yl + 0.11) / H, cb_w / W, 0.11 / H])
-    cax.imshow(np.linspace(-1, 1, 256)[None], aspect="auto", cmap=cmap, extent=[0, 1, 0, 1])
-    cax.set_yticks([]); cax.set_xticks([0, 0.5, 1]); cax.set_xticklabels(["against", "0", "for class"], fontsize=8.5)
-    cax.tick_params(length=2, width=0.5, pad=1.5, color=MUTED)
+    # no colour bar: the maps show little visible negative evidence; the caption gives the colours
+    fig.legend(handles=h, loc="upper center", bbox_to_anchor=(0.5, 1 - (yl - 0.06) / H), ncol=2, frameon=False, fontsize=8.5,
+               handlelength=1.6, columnspacing=2.4, handletextpad=0.5, borderaxespad=0, labelspacing=0.35)
     fig.savefig(a.out, dpi=300)
     if a.out.endswith(".pdf"):
         fig.savefig(a.out[:-4] + ".png", dpi=200)

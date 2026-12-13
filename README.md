@@ -2,7 +2,7 @@
 
 ### Toward One Trustworthy Explanation for Vision Transformer: Conservation-Valid Attribution via Attention Primitives
 
-Nishankar Sathiyamohan, Pubudu Sanjeewani, Asanka Perera, Selvarajah Thuseethan
+Nishankar Sathiyamohan, Selvarajah Thuseethan, Asanka Perera, Pubudu Sanjeewani
 
 <p align="left">
   <a href="https://nishan-charlie.github.io/Hi-LRP-Towards-One-Trustworthy-Explainable-AI/"><img alt="project page" src="https://img.shields.io/badge/project-page-c0303a"></a>
@@ -39,8 +39,8 @@ four operation classes, and that each class admits one relevance rule that conse
 backbone is then covered by construction instead of by a per-architecture derivation, and the
 same backward pass yields a signed relevance map at the input pixels and at every resolution
 stage. On the backbones where Grad-CAM degrades, HiLRP localizes substantially better
-(EfficientViT-B2: 0.936 against 0.518 Pointing, n = 1000), and the gap replicates on a second
-dataset.
+(EfficientViT-B2 on all 12,352 ImageNet-S images: 0.854 against 0.316 Pointing), and the gap
+holds on COCO and PASCAL VOC.
 
 ## Highlights
 
@@ -302,7 +302,7 @@ agreement with sampled Shapley values is 0.557 / 0.560 / 0.516 for HiLRP against
 0.541 / 0.476 / 0.129 for Grad-CAM (Swin-T / PVT-v2 / EfficientViT-B2; HiLRP higher on all
 three, paired 95% intervals exclude zero).
 
-The full 14-method grid, conservation, the layer-wise trace, Shapley agreement, the full-set
+The full 15-method grid, conservation, the layer-wise trace, Shapley agreement, the full-set
 evaluations, sanity checks and the provenance of every number are in
 [`docs/RESULTS.md`](https://github.com/Nishan-Charlie/Hi-LRP-Towards-One-Trustworthy-Explainable-AI/blob/main/docs/RESULTS.md).
 
@@ -392,7 +392,7 @@ Numbers for each point are in [`docs/RESULTS.md`](https://github.com/Nishan-Char
 ```bibtex
 @article{nishankar2026hilrp,
   title={HiLRP: Toward One Trustworthy Explanation for Vision Transformer: Conservation-Valid Attribution via Attention Primitives},
-  author={Nishankar, Sathiyamohan and Sanjeewani, Pubudu and Perera, Asanka and Thuseethan, Selvarajah},
+  author={Nishankar, Sathiyamohan and Thuseethan, Selvarajah and Perera, Asanka and Sanjeewani, Pubudu},
   journal={arXiv preprint arXiv:2609.01282},
   year={2026}
 }
