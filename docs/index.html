@@ -25,9 +25,9 @@
   <p class="subtitle">Conservation-valid attribution via attention primitives</p>
   <p class="authors">
     <span>Nishankar Sathiyamohan</span>,
-    <span>Pubudu Sanjeewani</span>,
+    <span>Selvarajah Thuseethan</span>,
     <span>Asanka Perera</span>,
-    <span>Selvarajah Thuseethan</span>
+    <span>Pubudu Sanjeewani</span>
   </p>
   <ul class="links">
     <li><a href="https://arxiv.org/abs/2609.01282">Paper on arXiv</a></li>
@@ -155,23 +155,37 @@
   <section aria-labelledby="results">
     <div class="measure">
       <h2 id="results">Results</h2>
-      <p>Pointing Game on 1000 images per dataset, scored per image on the same images for both methods, with 95% bootstrap intervals and a paired McNemar test.</p>
+      <p>HiLRP against Grad-CAM on every image of each evaluation set, with no subsampling. SRG (Symmetric Relevance Gain) measures faithfulness: it deletes image patches in order of relevance and compares how fast the class score falls. A random map scores zero. Pointing asks whether the map's highest point falls on the object. <strong>Bold</strong>: the paired 95% bootstrap interval of the difference excludes zero (classification sets only).</p>
     </div>
     <div class="table-scroll">
       <table>
         <thead>
-          <tr><th scope="col">Backbone</th><th scope="col">Dataset</th><th scope="col">HiLRP</th><th scope="col">Grad-CAM</th><th scope="col">Paired McNemar</th></tr>
+          <tr><th scope="col" rowspan="2">Set</th><th scope="col" rowspan="2">Backbone</th><th scope="colgroup" colspan="2">SRG (faithfulness)</th><th scope="colgroup" colspan="2">Pointing</th></tr>
+          <tr><th scope="col">HiLRP</th><th scope="col">Grad-CAM</th><th scope="col">HiLRP</th><th scope="col">Grad-CAM</th></tr>
         </thead>
         <tbody>
-          <tr><td>EfficientViT-B2</td><td>ImageNet-S</td><td class="hilrp">0.936<small>[0.921, 0.950]</small></td><td>0.518<small>[0.486, 0.549]</small></td><td>p = 2.1e-104</td></tr>
-          <tr><td>PVT-v2-b2</td><td>ImageNet-S</td><td class="hilrp">0.958<small>[0.945, 0.970]</small></td><td>0.846<small>[0.823, 0.868]</small></td><td>p = 1.3e-24</td></tr>
-          <tr><td>EfficientViT-B2</td><td>VOC 2007</td><td class="hilrp">0.820<small>[0.795, 0.843]</small></td><td>0.582<small>[0.551, 0.612]</small></td><td>p = 3.3e-41</td></tr>
-          <tr><td>PVT-v2-b2</td><td>VOC 2007</td><td class="hilrp">0.865<small>[0.844, 0.886]</small></td><td>0.621<small>[0.591, 0.650]</small></td><td>p = 5.7e-48</td></tr>
+          <tr><td rowspan="5">ImageNet-S<small>12,352 images</small></td><td>Swin-B</td><td><strong>0.326</strong></td><td>0.250</td><td>0.799</td><td><strong>0.819</strong></td></tr>
+          <tr><td>PVT-v2-b2</td><td><strong>0.312</strong></td><td>0.202</td><td><strong>0.842</strong></td><td>0.553</td></tr>
+          <tr><td>EfficientViT-B2</td><td><strong>0.557</strong></td><td>0.101</td><td><strong>0.854</strong></td><td>0.316</td></tr>
+          <tr><td>MaxViT-S</td><td><strong>0.330</strong></td><td>0.283</td><td>0.828</td><td>0.833</td></tr>
+          <tr><td>ViT-B/16</td><td><strong>0.266</strong></td><td>0.240</td><td>0.373</td><td><strong>0.819</strong></td></tr>
+          <tr><td rowspan="5">COCO val2017<small>3,679 images</small></td><td>Swin-B</td><td><strong>0.191</strong></td><td>0.167</td><td>0.634</td><td><strong>0.681</strong></td></tr>
+          <tr><td>PVT-v2-b2</td><td><strong>0.182</strong></td><td>0.136</td><td><strong>0.688</strong></td><td>0.454</td></tr>
+          <tr><td>EfficientViT-B2</td><td><strong>0.364</strong></td><td>0.208</td><td><strong>0.715</strong></td><td>0.462</td></tr>
+          <tr><td>MaxViT-S</td><td>0.182</td><td><strong>0.188</strong></td><td>0.639</td><td><strong>0.684</strong></td></tr>
+          <tr><td>ViT-B/16</td><td>0.153</td><td><strong>0.160</strong></td><td>0.361</td><td><strong>0.728</strong></td></tr>
+          <tr><td rowspan="5">PASCAL VOC 2007<small>4,497 images</small></td><td>Swin-B</td><td><strong>0.193</strong></td><td>0.162</td><td>0.827</td><td><strong>0.868</strong></td></tr>
+          <tr><td>PVT-v2-b2</td><td><strong>0.193</strong></td><td>0.138</td><td><strong>0.864</strong></td><td>0.685</td></tr>
+          <tr><td>EfficientViT-B2</td><td><strong>0.379</strong></td><td>0.212</td><td><strong>0.891</strong></td><td>0.632</td></tr>
+          <tr><td>MaxViT-S</td><td>0.199</td><td><strong>0.205</strong></td><td>0.838</td><td>0.846</td></tr>
+          <tr><td>ViT-B/16</td><td>0.155</td><td>0.153</td><td>0.493</td><td><strong>0.869</strong></td></tr>
+          <tr><td>ADE20K<small>2,000 images</small></td><td>SegFormer-B2</td><td>0.450</td><td>0.345</td><td>0.718</td><td>0.221</td></tr>
+          <tr><td>Cityscapes<small>500 images, γ = 0.25</small></td><td>SegFormer-B2</td><td>0.585</td><td>0.487</td><td>0.777</td><td>0.000<small>border artifact</small></td></tr>
         </tbody>
       </table>
     </div>
     <div class="measure">
-      <p style="margin-top:1.25rem">HiLRP is not best everywhere: Grad-CAM saturates the Pointing Game on Swin and MobileViT-v2. On EfficientViT, Grad-CAM stays low at every target layer we tried, so its failure there is not a layer artifact, though its cause is not established. The 14-method, 10-architecture benchmark and the provenance of every number are in <a href="https://github.com/Nishan-Charlie/Hi-LRP-Towards-One-Trustworthy-Explainable-AI/blob/main/docs/RESULTS.md">RESULTS.md</a>.</p>
+      <p style="margin-top:1.25rem">For segmentation the baseline is Seg-Grad-CAM; on ADE20K pointing is computed over labelled pixels only. HiLRP is not best everywhere. On ImageNet-S it is more faithful on all five backbones, but Grad-CAM points better on Swin-B and ViT-B/16. On COCO and VOC, where objects are smaller and often off-centre, Grad-CAM is ahead or level on MaxViT-S and ViT-B/16. In the 15-method, 10-architecture benchmark on 1,000 ImageNet-S images, HiLRP has the highest mean pointing accuracy over the eight transformer backbones (0.77, against 0.71 for AttnLRP and 0.68 for Grad-CAM) and is weakest on the plain ViT-B (0.39). On EfficientViT, Grad-CAM stays low at every target layer we tried, so its failure there is not a layer artifact, though its cause is not established. The full benchmark and the provenance of every number are in <a href="https://github.com/Nishan-Charlie/Hi-LRP-Towards-One-Trustworthy-Explainable-AI/blob/main/docs/RESULTS.md">RESULTS.md</a>.</p>
     </div>
   </section>
 
@@ -253,7 +267,7 @@ res["stage_maps"]                     <span class="c"># one map per resolution s
         <button class="copy" type="button" data-target="bibtex">Copy BibTeX</button>
 <pre id="bibtex"><code>@article{nishankar2026hilrp,
   title={HiLRP: Toward One Trustworthy Explanation for Vision Transformer: Conservation-Valid Attribution via Attention Primitives},
-  author={Nishankar, Sathiyamohan and Sanjeewani, Pubudu and Perera, Asanka and Thuseethan, Selvarajah},
+  author={Nishankar, Sathiyamohan and Thuseethan, Selvarajah and Perera, Asanka and Sanjeewani, Pubudu},
   journal={arXiv preprint arXiv:2609.01282},
   year={2026}
 }</code></pre>
