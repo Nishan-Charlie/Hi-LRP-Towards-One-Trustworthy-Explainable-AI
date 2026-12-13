@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HiLRP: Toward One Trustworthy Explanation for Vision Transformer</title>
-<meta name="description" content="HiLRP explains hierarchical and hybrid Vision Transformers in one backward pass, with relevance maps at the pixels and at every resolution stage. Paper, code and a pip-installable library.">
+<meta name="description" content="HiLRP shows which parts of an image a Vision Transformer used for its decision, on hierarchical and hybrid backbones, in one backward pass.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="HiLRP: Toward One Trustworthy Explanation for Vision Transformer">
 <meta property="og:description" content="Conservation-valid attribution via attention primitives. One backward pass, maps at every resolution, any supported timm backbone.">
@@ -14,227 +14,343 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='8' height='8' fill='%23c0303a'/%3E%3Crect x='8' width='8' height='8' fill='%23f2c4c6'/%3E%3Crect y='8' width='8' height='8' fill='%23c6d4ec'/%3E%3Crect x='8' y='8' width='8' height='8' fill='%232c5aa0'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Schibsted+Grotesk:wght@500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="site.css">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="project.css">
+<script>document.documentElement.classList.add("js");</script>
 </head>
-<body class="project">
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
 
-<header class="wrap">
-  <h1>HiLRP: Toward One Trustworthy Explanation for Vision Transformer</h1>
-  <p class="authors">
-    <span>Nishankar Sathiyamohan<sup>1</sup></span>
-    <span>Selvarajah Thuseethan<sup>2</sup></span>
-    <span>Asanka Perera<sup>3,4</sup></span>
-    <span>Pubudu Sanjeewani<sup>5</sup></span>
-  </p>
-  <p class="affils">
-    <span><sup>1</sup>University of Peradeniya</span>
-    <span><sup>2</sup>Charles Darwin University</span>
-    <span><sup>3</sup>University of Southern Queensland</span>
-    <span><sup>4</sup>UNSW Canberra</span>
-    <span><sup>5</sup>RMIT University</span>
-  </p>
-  <ul class="links">
-    <li><a href="https://arxiv.org/pdf/2609.01282">Paper</a></li>
-    <li><a href="https://arxiv.org/abs/2609.01282">arXiv</a></li>
-    <li><a href="https://github.com/Nishan-Charlie/Hi-LRP-Towards-One-Trustworthy-Explainable-AI">Code</a></li>
-    <li><a href="tutorial.html">Tutorial</a></li>
-  </ul>
-</header>
+<main id="main">
 
-<main class="wrap">
-
-  <figure class="teaser">
-    <div class="plate">
-      <img src="assets/hero_architecture_comparison.jpg" width="1320" height="1065"
-           alt="Attribution maps for one image on Swin-B, PVT-v2-b2, EfficientViT-B2 and MobileViT-v2, comparing HiLRP with Grad-CAM, Grad-CAM++, Integrated Gradients and SmoothGrad">
-    </div>
-    <figcaption>One image, four backbones. Grad-CAM and Grad-CAM++ stay coherent on Swin, PVT and MobileViT but lose the object on EfficientViT-B2. HiLRP stays on the eyes and facial markings on all four.</figcaption>
-  </figure>
-
-  <section aria-labelledby="overview">
-    <div class="measure abstract">
-      <h2 id="overview">Abstract</h2>
-      <p>Vision Transformer design has fragmented. Each new backbone recombines convolutional stems, windowed, linear or multi-axis attention, patch merging and spatial reduction, and each recombination breaks an assumption that some attribution method relies on.</p>
-      <p>HiLRP starts from the observation that the attention and resolution-reduction operators of current ViTs compose four operation classes, and that each class admits one relevance rule that conserves. A backbone is then covered by construction instead of by a per-architecture derivation, and the same backward pass yields a signed relevance map at the input pixels and at every resolution stage.</p>
+  <!-- ════════════════════════════ hero ═══════════════════════════ -->
+  <section class="hero">
+    <div class="container">
+      <h1 class="publication-title">HiLRP: Toward One Trustworthy Explanation for Vision Transformer</h1>
+      <p class="authors">
+        <span>Sathiyamohan&nbsp;Nishankar<sup>1</sup></span>,
+        <span>Selvarajah&nbsp;Thuseethan<sup>2</sup></span>,
+        <span>Asanka&nbsp;Perera<sup>3,4</sup></span>,
+        <span>Pubudu&nbsp;Sanjeewani<sup>5,*</sup></span>
+      </p>
+      <ul class="affiliations">
+        <li><sup>1</sup>Faculty of Engineering, University of Peradeniya, Sri&nbsp;Lanka</li>
+        <li><sup>2</sup>Faculty of Science and Technology, Charles Darwin University, Darwin, Australia</li>
+        <li><sup>3</sup>School of Engineering &amp; Digital Technologies, University of Southern Queensland, Brisbane, Australia</li>
+        <li><sup>4</sup>School of Engineering &amp; Technologies, UNSW, Canberra, Australia</li>
+        <li><sup>5</sup>School of Computing Technologies, RMIT University, Melbourne, Australia</li>
+        <li><sup>*</sup>Corresponding author</li>
+      </ul>
+      <ul class="link-buttons">
+        <li><a href="https://arxiv.org/pdf/2609.01282"><span class="icon" aria-hidden="true">&#9636;</span>Paper</a></li>
+        <li><a href="https://arxiv.org/abs/2609.01282"><span class="icon" aria-hidden="true">&#9998;</span>arXiv</a></li>
+        <li><a href="https://github.com/Nishan-Charlie/Hi-LRP-Towards-One-Trustworthy-Explainable-AI"><span class="icon" aria-hidden="true">&#9881;</span>Code</a></li>
+        <li><a href="tutorial.html"><span class="icon" aria-hidden="true">&#9655;</span>Tutorial</a></li>
+        <li><a href="#examples"><span class="icon" aria-hidden="true">&#9638;</span>Examples</a></li>
+        <li><a href="#bibtex"><span class="icon" aria-hidden="true">&#8220;</span>BibTeX</a></li>
+      </ul>
     </div>
   </section>
 
-  <section aria-labelledby="resolution">
-    <div class="measure">
-      <h2 id="resolution">One pass, every resolution</h2>
-      <p>Relevance is tracked at every interface of the network, so the backward pass that explains the pixels also explains each stage. Fine stages show texture and parts; coarse stages show the object.</p>
-    </div>
-    <figure>
-      <div class="plate strip">
-        <img src="assets/quickstart_swin_cat.jpg" width="2912" height="464"
-             alt="An input photo of a cat, then HiLRP relevance at the pixels and at the 56, 28, 14 and 7 token stages of Swin-T">
-      </div>
-      <div class="colorbar" role="img" aria-label="Colour scale of these maps: blue is evidence against the class, white is zero, red is evidence for the class.">
-        <div class="bar"></div>
-        <div class="ends" aria-hidden="true"><span>Evidence against</span><span>0</span><span>Evidence for</span></div>
-      </div>
-      <figcaption>Swin-T on one image: the input, relevance at the pixels, then at the 56×56, 28×28, 14×14 and 7×7 token grids. All six maps come from a single call.</figcaption>
-    </figure>
-  </section>
-
-  <section aria-labelledby="watch">
-    <div class="measure">
-      <h2 id="watch">Watch an explanation form</h2>
-      <p>Drag the slider, or press play, to follow one backward pass. Relevance starts as the class score, at the network's coarsest 7×7 grid, and is handed down stage by stage until it reaches the pixels. Each frame is a real map from that single pass, not an interpolation.</p>
-    </div>
-    <div class="flow" id="flow" data-base="assets/flow/">
-      <div class="flow-tabs" role="tablist" aria-label="Example">
-        <button type="button" role="tab" data-ex="bear" aria-selected="true">Brown bear</button>
-        <button type="button" role="tab" data-ex="cats" aria-selected="false">Tabby cat</button>
-        <button type="button" role="tab" data-ex="remote" aria-selected="false">Remote control, same photo</button>
-      </div>
-      <div class="flow-body">
-        <div class="flow-stage plate">
-          <div class="flow-canvas">
-            <img class="flow-base" alt="" width="448" height="448">
-            <div class="flow-layers" aria-hidden="true"></div>
-          </div>
+  <!-- ═══════════════════════════ teaser ══════════════════════════ -->
+  <section class="teaser">
+    <div class="container">
+      <figure>
+        <div class="frame">
+          <img src="assets/hero_architecture_comparison.jpg" width="1320" height="1065"
+               alt="Explanation maps for one cheetah photo on four vision models (Swin-B, PVT-v2, EfficientViT-B2, MobileViT-v2), from HiLRP, Grad-CAM, Grad-CAM++, Integrated Gradients and SmoothGrad">
         </div>
-        <div class="flow-side">
-          <p class="flow-target"><span class="flow-label">brown bear</span> <small class="flow-prob"></small></p>
-          <ol class="flow-ladder" aria-label="Where the relevance is"></ol>
-          <div class="flow-readout" aria-live="polite">
-            <p class="flow-title">Class evidence at the last stage</p>
-            <p class="flow-res">7 × 7 tokens</p>
-            <div class="flow-sum">
-              <span class="flow-sum-label">Relevance sum ÷ class score</span>
-              <div class="flow-meter" aria-hidden="true"><i class="flow-meter-fill"></i><i class="flow-meter-one"></i></div>
-              <span class="flow-sum-value">0.98</span>
+        <figcaption>
+          <b>One photo, four vision models.</b> Each map shows where the model looked to decide
+          &ldquo;cheetah&rdquo;. Grad-CAM and Grad-CAM++ work on three of the models but lose the
+          animal on EfficientViT-B2. HiLRP stays on the eyes and face markings on all four.
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════ abstract ═════════════════════════ -->
+  <section class="section alt">
+    <div class="container narrow">
+      <h2 class="section-title">Abstract</h2>
+      <div class="abstract has-text-justified">
+        <p>Vision Transformer design has fragmented. Each new backbone recombines convolutional
+        stems, windowed, linear or multi-axis attention, patch merging and spatial reduction, and
+        each recombination breaks an assumption that some attribution method relies on.</p>
+        <p>HiLRP starts from the observation that the attention and resolution-reduction operators
+        of current ViTs compose four operation classes, and that each class admits one relevance
+        rule that conserves. A backbone is then covered by construction instead of by a
+        per-architecture derivation, and the same backward pass yields a signed relevance map at
+        the input pixels and at every resolution stage.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═════════════════════ one pass, every resolution ═════════════════ -->
+  <section class="section">
+    <div class="container">
+      <h2 class="section-title">One pass, every resolution</h2>
+      <p class="section-intro">The same calculation that explains the pixels also explains every
+      layer of the model on the way. Early layers pick out texture and parts; late layers pick out
+      the whole object.</p>
+      <figure class="reveal">
+        <div class="frame strip">
+          <img src="assets/quickstart_swin_cat.jpg" width="2912" height="464" loading="lazy"
+               alt="A photo of a cat, then HiLRP maps at the pixels and at four coarser layers of Swin-T">
+        </div>
+        <div class="colorbar" role="img" aria-label="Colour scale: blue is evidence against the class, white is none, red is evidence for the class.">
+          <div class="bar"></div>
+          <div class="ends" aria-hidden="true"><span>Evidence against</span><span>None</span><span>Evidence for</span></div>
+        </div>
+        <figcaption>From left: the photo, the explanation at the pixels, then at four coarser
+        layers of the model. All six maps come from a single run.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════ watch it form ═══════════════════════ -->
+  <section class="section alt" aria-labelledby="watch">
+    <div class="container">
+      <h2 class="section-title" id="watch">Watch an explanation form</h2>
+      <p class="section-intro">Press play, or drag the slider. The explanation starts at the model's
+      answer and is passed back, layer by layer, until it reaches the pixels. Every frame is a real
+      map from that one run.</p>
+      <div class="flow reveal" id="flow" data-base="assets/flow/">
+        <div class="flow-tabs" role="tablist" aria-label="Example">
+          <button type="button" role="tab" data-ex="bear" aria-selected="true">Brown bear</button>
+          <button type="button" role="tab" data-ex="cats" aria-selected="false">Tabby cat</button>
+          <button type="button" role="tab" data-ex="remote" aria-selected="false">Remote control, same photo</button>
+        </div>
+        <div class="flow-body">
+          <div class="flow-stage">
+            <div class="flow-canvas">
+              <img class="flow-base" alt="" width="448" height="448">
+              <div class="flow-layers" aria-hidden="true"></div>
+            </div>
+          </div>
+          <div class="flow-side">
+            <p class="flow-target"><span class="flow-label">brown bear</span> <small class="flow-prob"></small></p>
+            <ol class="flow-ladder" aria-label="Where the explanation is"></ol>
+            <div class="flow-readout" aria-live="polite">
+              <p class="flow-title">Class evidence at the last stage</p>
+              <p class="flow-res">7 × 7 tokens</p>
+              <div class="flow-sum">
+                <span class="flow-sum-label">Total evidence kept, compared with the model's score</span>
+                <div class="flow-meter" aria-hidden="true"><i class="flow-meter-fill"></i><i class="flow-meter-one"></i></div>
+                <span class="flow-sum-value">0.98</span>
+              </div>
             </div>
           </div>
         </div>
-      </div>
-      <div class="flow-controls">
-        <button type="button" class="flow-play" aria-label="Play the backward pass">Play</button>
-        <input class="flow-slider" type="range" min="0" max="5" step="0.01" value="0" aria-label="Position in the backward pass, from class score to pixels" aria-valuetext="Class evidence at the last stage">
-      </div>
-      <div class="flow-ticks" aria-hidden="true"><span>Class score</span><span>Pixels</span></div>
-    </div>
-    <div class="measure">
-      <p class="flow-note">Swin-B, γ = 0.1. The same photo explains a different class on the third tab: the evidence moves from the cats to the remotes. The relevance sum is measured, not assumed. It drifts from 1 because bias terms add or take relevance at each layer, and we report it as is.</p>
-    </div>
-
-    <figure class="wipe-figure">
-      <div class="wipe plate" id="wipe">
-        <div class="wipe-canvas">
-          <img class="wipe-base" alt="" width="448" height="448">
-          <div class="wipe-layer wipe-left"><img alt="" width="448" height="448"></div>
-          <div class="wipe-layer wipe-right"><img alt="" width="448" height="448"></div>
-          <div class="wipe-handle" aria-hidden="true"><span></span></div>
-          <span class="wipe-tag wipe-tag-left">Grad-CAM</span>
-          <span class="wipe-tag wipe-tag-right">HiLRP</span>
-          <input class="wipe-slider" type="range" min="0" max="100" step="0.1" value="50" aria-label="Compare Grad-CAM (left) with HiLRP (right)">
+        <div class="flow-controls">
+          <button type="button" class="flow-play" aria-label="Play the backward pass">Play</button>
+          <input class="flow-slider" type="range" min="0" max="5" step="0.01" value="0" aria-label="Position in the backward pass, from the answer to the pixels" aria-valuetext="Class evidence at the last stage">
         </div>
+        <div class="flow-ticks" aria-hidden="true"><span>Model's answer</span><span>Pixels</span></div>
       </div>
-      <figcaption>Slide to compare, on the example selected above. Grad-CAM can only paint the 7×7 grid of Swin's last stage, upsampled. HiLRP's map comes from the same pass that produced the frames above, at full pixel resolution.</figcaption>
-    </figure>
+      <p class="flow-note">The third tab asks the same photo a different question: the explanation
+      moves from the cats to the remote controls. The meter is measured, not assumed; it drifts
+      because each layer adds or removes a little evidence, and we show it as it is.</p>
+
+      <figure class="wipe-figure reveal">
+        <div class="frame">
+          <div class="wipe" id="wipe">
+            <div class="wipe-canvas">
+              <img class="wipe-base" alt="" width="448" height="448">
+              <div class="wipe-layer wipe-left"><img alt="" width="448" height="448"></div>
+              <div class="wipe-layer wipe-right"><img alt="" width="448" height="448"></div>
+              <div class="wipe-handle" aria-hidden="true"><span></span></div>
+              <span class="wipe-tag wipe-tag-left">Grad-CAM</span>
+              <span class="wipe-tag wipe-tag-right">HiLRP</span>
+              <input class="wipe-slider" type="range" min="0" max="100" step="0.1" value="50" aria-label="Compare Grad-CAM (left) with HiLRP (right)">
+            </div>
+          </div>
+        </div>
+        <figcaption>Slide to compare on the example chosen above. Grad-CAM can only paint a coarse
+        grid of blocks; HiLRP's map is as sharp as the photo.</figcaption>
+      </figure>
+    </div>
   </section>
 
-  <section aria-labelledby="method">
-    <div class="measure">
-      <h2 id="method">Method</h2>
-      <p>Rather than derive a new rule for each architecture, HiLRP decomposes attention and resolution reduction into four primitives. Each has one conserving rule, so any arrangement of them is covered.</p>
+  <!-- ═══════════════════════════ method ═══════════════════════════ -->
+  <section class="section" aria-labelledby="method">
+    <div class="container">
+      <h2 class="section-title" id="method">Method</h2>
+      <p class="section-intro">Instead of writing new rules for every new model, HiLRP breaks the
+      model's layers into four basic kinds of operation. Each kind has one rule, so any model built
+      from them is covered.</p>
       <ul class="primitives">
-        <li class="p1"><b>P1</b><span><strong>Linear map.</strong> Q/K/V and output projections, MLPs, convolutions, pooling. Epsilon or gamma rule.</span></li>
-        <li class="p2"><b>P2</b><span><strong>Bilinear mix.</strong> QKᵀ, A·V, linear-attention products. Uniform split, or detach one factor as a gate.</span></li>
-        <li class="p3"><b>P3</b><span><strong>Normalize or gate.</strong> Softmax, LayerNorm, linear-attention denominators. Detach the denominator: identity rule.</span></li>
-        <li class="p4"><b>P4</b><span><strong>Reindex.</strong> Heads, windows, cyclic shifts, patch merging. A permutation, so it conserves exactly.</span></li>
+        <li class="p1 reveal"><b>Linear map</b><span>Projections, MLPs, convolutions and pooling.</span></li>
+        <li class="p2 reveal"><b>Bilinear mix</b><span>Where two signals are multiplied together, as inside attention.</span></li>
+        <li class="p3 reveal"><b>Normalize or gate</b><span>Softmax, LayerNorm and similar scaling steps.</span></li>
+        <li class="p4 reveal"><b>Reindex</b><span>Splitting into heads or windows, shifting and merging patches.</span></li>
       </ul>
+      <figure class="reveal">
+        <div class="frame">
+          <img src="assets/method_pipeline.png" width="1400" height="607" loading="lazy"
+               alt="The HiLRP backward pass over a hierarchical Vision Transformer, with panels for one attention block, the patch-merging rule, and the four primitives">
+        </div>
+        <figcaption>How the explanation travels back through a hierarchical Vision Transformer.
+        Proofs and the full coverage table are in
+        <a href="https://github.com/Nishan-Charlie/Hi-LRP-Towards-One-Trustworthy-Explainable-AI/blob/main/docs/METHOD.md">METHOD.md</a>.</figcaption>
+      </figure>
     </div>
-    <figure>
-      <div class="plate">
-        <img src="assets/method_pipeline.png" width="1400" height="607" loading="lazy"
-             alt="The HiLRP backward pass over a hierarchical ViT, with panels for one attention block, the patch-merging rule, and the four conserving primitives">
+  </section>
+
+  <!-- ═══════════════════════════ results ══════════════════════════ -->
+  <section id="results" class="section alt">
+    <div class="container">
+      <h2 class="section-title">Results</h2>
+      <p class="section-intro">HiLRP against Grad-CAM on every image of each test set.
+      <b>Faithfulness</b> checks whether removing the highlighted parts really changes the model's
+      answer; <b>pointing</b> checks whether the brightest spot lands on the object. Higher is better.
+      Bold marks a clear difference.</p>
+      <div class="table-scroll reveal">
+        <table class="results">
+          <thead>
+            <tr><th scope="col" rowspan="2">Test set</th><th scope="col" rowspan="2">Model</th><th scope="colgroup" colspan="2">Faithfulness</th><th scope="colgroup" colspan="2">Pointing</th></tr>
+            <tr><th scope="col">HiLRP</th><th scope="col">Grad-CAM</th><th scope="col">HiLRP</th><th scope="col">Grad-CAM</th></tr>
+          </thead>
+          <tbody class="num">
+            <tr><td rowspan="5">ImageNet-S<small>12,352 images</small></td><td>Swin-B</td><td><strong>0.326</strong></td><td>0.250</td><td>0.799</td><td><strong>0.819</strong></td></tr>
+            <tr><td>PVT-v2-b2</td><td><strong>0.312</strong></td><td>0.202</td><td><strong>0.842</strong></td><td>0.553</td></tr>
+            <tr><td>EfficientViT-B2</td><td><strong>0.557</strong></td><td>0.101</td><td><strong>0.854</strong></td><td>0.316</td></tr>
+            <tr><td>MaxViT-S</td><td><strong>0.330</strong></td><td>0.283</td><td>0.828</td><td>0.833</td></tr>
+            <tr><td>ViT-B/16</td><td><strong>0.266</strong></td><td>0.240</td><td>0.373</td><td><strong>0.819</strong></td></tr>
+            <tr><td rowspan="5">COCO<small>3,679 images</small></td><td>Swin-B</td><td><strong>0.191</strong></td><td>0.167</td><td>0.634</td><td><strong>0.681</strong></td></tr>
+            <tr><td>PVT-v2-b2</td><td><strong>0.182</strong></td><td>0.136</td><td><strong>0.688</strong></td><td>0.454</td></tr>
+            <tr><td>EfficientViT-B2</td><td><strong>0.364</strong></td><td>0.208</td><td><strong>0.715</strong></td><td>0.462</td></tr>
+            <tr><td>MaxViT-S</td><td>0.182</td><td><strong>0.188</strong></td><td>0.639</td><td><strong>0.684</strong></td></tr>
+            <tr><td>ViT-B/16</td><td>0.153</td><td><strong>0.160</strong></td><td>0.361</td><td><strong>0.728</strong></td></tr>
+            <tr><td rowspan="5">PASCAL VOC<small>4,497 images</small></td><td>Swin-B</td><td><strong>0.193</strong></td><td>0.162</td><td>0.827</td><td><strong>0.868</strong></td></tr>
+            <tr><td>PVT-v2-b2</td><td><strong>0.193</strong></td><td>0.138</td><td><strong>0.864</strong></td><td>0.685</td></tr>
+            <tr><td>EfficientViT-B2</td><td><strong>0.379</strong></td><td>0.212</td><td><strong>0.891</strong></td><td>0.632</td></tr>
+            <tr><td>MaxViT-S</td><td>0.199</td><td><strong>0.205</strong></td><td>0.838</td><td>0.846</td></tr>
+            <tr><td>ViT-B/16</td><td>0.155</td><td>0.153</td><td>0.493</td><td><strong>0.869</strong></td></tr>
+            <tr><td>ADE20K<small>2,000 images</small></td><td>SegFormer-B2</td><td>0.450</td><td>0.345</td><td>0.718</td><td>0.221</td></tr>
+            <tr><td>Cityscapes<small>500 images</small></td><td>SegFormer-B2</td><td>0.585</td><td>0.487</td><td>0.777</td><td>0.000<small>border artifact</small></td></tr>
+          </tbody>
+        </table>
       </div>
-      <figcaption>The backward pass over a hierarchical ViT: relevance takes the value path inside attention, splits exactly through patch merging, and reaches the pixels through the patch-embedding convolution. Proofs and the full coverage table are in <a href="https://github.com/Nishan-Charlie/Hi-LRP-Towards-One-Trustworthy-Explainable-AI/blob/main/docs/METHOD.md">METHOD.md</a>.</figcaption>
-    </figure>
-  </section>
-
-  <section aria-labelledby="results">
-    <div class="measure">
-      <h2 id="results">Results</h2>
-      <p>HiLRP against Grad-CAM on every image of each evaluation set, with no subsampling. SRG (Symmetric Relevance Gain) measures faithfulness: it deletes image patches in order of relevance and compares how fast the class score falls. A random map scores zero. Pointing asks whether the map's highest point falls on the object. <strong>Bold</strong>: the paired 95% bootstrap interval of the difference excludes zero (classification sets only).</p>
-    </div>
-    <div class="table-scroll">
-      <table>
-        <thead>
-          <tr><th scope="col" rowspan="2">Set</th><th scope="col" rowspan="2">Backbone</th><th scope="colgroup" colspan="2">SRG (faithfulness)</th><th scope="colgroup" colspan="2">Pointing</th></tr>
-          <tr><th scope="col">HiLRP</th><th scope="col">Grad-CAM</th><th scope="col">HiLRP</th><th scope="col">Grad-CAM</th></tr>
-        </thead>
-        <tbody>
-          <tr><td rowspan="5">ImageNet-S<small>12,352 images</small></td><td>Swin-B</td><td><strong>0.326</strong></td><td>0.250</td><td>0.799</td><td><strong>0.819</strong></td></tr>
-          <tr><td>PVT-v2-b2</td><td><strong>0.312</strong></td><td>0.202</td><td><strong>0.842</strong></td><td>0.553</td></tr>
-          <tr><td>EfficientViT-B2</td><td><strong>0.557</strong></td><td>0.101</td><td><strong>0.854</strong></td><td>0.316</td></tr>
-          <tr><td>MaxViT-S</td><td><strong>0.330</strong></td><td>0.283</td><td>0.828</td><td>0.833</td></tr>
-          <tr><td>ViT-B/16</td><td><strong>0.266</strong></td><td>0.240</td><td>0.373</td><td><strong>0.819</strong></td></tr>
-          <tr><td rowspan="5">COCO val2017<small>3,679 images</small></td><td>Swin-B</td><td><strong>0.191</strong></td><td>0.167</td><td>0.634</td><td><strong>0.681</strong></td></tr>
-          <tr><td>PVT-v2-b2</td><td><strong>0.182</strong></td><td>0.136</td><td><strong>0.688</strong></td><td>0.454</td></tr>
-          <tr><td>EfficientViT-B2</td><td><strong>0.364</strong></td><td>0.208</td><td><strong>0.715</strong></td><td>0.462</td></tr>
-          <tr><td>MaxViT-S</td><td>0.182</td><td><strong>0.188</strong></td><td>0.639</td><td><strong>0.684</strong></td></tr>
-          <tr><td>ViT-B/16</td><td>0.153</td><td><strong>0.160</strong></td><td>0.361</td><td><strong>0.728</strong></td></tr>
-          <tr><td rowspan="5">PASCAL VOC 2007<small>4,497 images</small></td><td>Swin-B</td><td><strong>0.193</strong></td><td>0.162</td><td>0.827</td><td><strong>0.868</strong></td></tr>
-          <tr><td>PVT-v2-b2</td><td><strong>0.193</strong></td><td>0.138</td><td><strong>0.864</strong></td><td>0.685</td></tr>
-          <tr><td>EfficientViT-B2</td><td><strong>0.379</strong></td><td>0.212</td><td><strong>0.891</strong></td><td>0.632</td></tr>
-          <tr><td>MaxViT-S</td><td>0.199</td><td><strong>0.205</strong></td><td>0.838</td><td>0.846</td></tr>
-          <tr><td>ViT-B/16</td><td>0.155</td><td>0.153</td><td>0.493</td><td><strong>0.869</strong></td></tr>
-          <tr><td>ADE20K<small>2,000 images</small></td><td>SegFormer-B2</td><td>0.450</td><td>0.345</td><td>0.718</td><td>0.221</td></tr>
-          <tr><td>Cityscapes<small>500 images, γ = 0.25</small></td><td>SegFormer-B2</td><td>0.585</td><td>0.487</td><td>0.777</td><td>0.000<small>border artifact</small></td></tr>
-        </tbody>
-      </table>
-    </div>
-    <div class="measure">
-      <p style="margin-top:1.25rem">For segmentation the baseline is Seg-Grad-CAM; on ADE20K pointing is computed over labelled pixels only. HiLRP is not best everywhere. On ImageNet-S it is more faithful on all five backbones, but Grad-CAM points better on Swin-B and ViT-B/16. On COCO and VOC, where objects are smaller and often off-centre, Grad-CAM is ahead or level on MaxViT-S and ViT-B/16. In the 15-method, 10-architecture benchmark on 1,000 ImageNet-S images, HiLRP has the highest mean pointing accuracy over the eight transformer backbones (0.77, against 0.71 for AttnLRP and 0.68 for Grad-CAM) and is weakest on the plain ViT-B (0.39). On EfficientViT, Grad-CAM stays low at every target layer we tried, so its failure there is not a layer artifact, though its cause is not established. The full benchmark and the provenance of every number are in <a href="https://github.com/Nishan-Charlie/Hi-LRP-Towards-One-Trustworthy-Explainable-AI/blob/main/docs/RESULTS.md">RESULTS.md</a>.</p>
+      <p class="note" style="text-align:center;max-width:78ch;margin:1.2rem auto 0">Faithfulness is the
+      Symmetric Relevance Gain. For segmentation the baseline is Seg-Grad-CAM; Cityscapes is run at
+      &gamma; = 0.25, and on ADE20K pointing counts labelled pixels only. HiLRP is not best everywhere:
+      Grad-CAM points better on Swin-B and ViT-B/16, and on COCO and VOC it is ahead or level on
+      MaxViT-S and ViT-B/16. The full benchmark and the source of every number are in
+      <a href="https://github.com/Nishan-Charlie/Hi-LRP-Towards-One-Trustworthy-Explainable-AI/blob/main/docs/RESULTS.md">RESULTS.md</a>.</p>
     </div>
   </section>
 
-  <section aria-labelledby="findings">
-    <div class="measure"><h2 id="findings">What the maps show</h2></div>
-    <div class="gallery">
-      <figure>
-        <div class="plate"><img src="assets/stage_localization.jpg" width="1400" height="1095" loading="lazy"
-             alt="HiLRP relevance at the pixels, the tokens and stages 1 to 3 of a hierarchical ViT for several images"></div>
-        <figcaption>Relevance at the pixels, the tokens and stages 1 to 3, from one backward pass.</figcaption>
-      </figure>
-      <figure>
-        <div class="plate"><img src="assets/cam_upsampling_artifact.jpg" width="1400" height="866" loading="lazy"
-             alt="CAM maps on hierarchical backbones showing square artifacts from a 7 by 7 grid upsampled 32 times"></div>
-        <figcaption>On hierarchical backbones a CAM map is a 7×7 grid upsampled 32×. That is where its square blocks come from.</figcaption>
-      </figure>
-      <figure>
-        <div class="plate"><img src="assets/sanity_check.jpg" width="1400" height="833" loading="lazy"
-             alt="Parameter-randomization sanity check: HiLRP maps degrade as model weights are randomized from the head down"></div>
-        <figcaption>Parameter randomization: agreement with the intact map falls as weights are destroyed from the head down, so the maps depend on the model, not only the image.</figcaption>
-      </figure>
-      <figure>
-        <div class="plate"><img src="assets/rq2_pretraining_objectives.jpg" width="1400" height="814" loading="lazy"
-             alt="Relevance maps for a frozen ViT-B under supervised, DINO, DINOv2, DINOv2 with registers, and MAE pretraining"></div>
-        <figcaption>A frozen ViT-B under five pretraining objectives, each explained through its own label-free scalar. The objective, not the architecture, shapes the map.</figcaption>
-      </figure>
-      <figure>
-        <div class="plate"><img src="assets/qualitative_gallery.jpg" width="1400" height="1702" loading="lazy"
-             alt="HiLRP compared with Grad-CAM, Grad-CAM++ and Integrated Gradients across six ImageNet classes"></div>
-        <figcaption>HiLRP against Grad-CAM, Grad-CAM++ and Integrated Gradients across six classes. HiLRP traces object structure; CAM gives a block and Integrated Gradients gives high-frequency noise.</figcaption>
-      </figure>
-      <figure>
-        <div class="plate"><img src="assets/clip_multimodal.jpg" width="1400" height="1895" loading="lazy"
-             alt="Text-conditioned relevance on the CLIP image tower for a matching caption and an unrelated caption"></div>
-        <figcaption>CLIP image-text similarity explained with the same rules: relevance on the image tower for a matching caption and for an unrelated one.</figcaption>
-      </figure>
+  <!-- ═══════════════════════ more examples ════════════════════════ -->
+  <section id="examples" class="section">
+    <div class="container">
+      <h2 class="section-title">More examples</h2>
+      <p class="section-intro">Pictures that did not fit in the paper. The green outline marks the
+      object the model was asked about. A yellow dot means the brightest spot of a map landed on
+      that object; a white cross means it landed somewhere else. The small score in each corner
+      says how much of the map sits on the object: higher is better.</p>
+
+      <div class="examples">
+        <article class="example reveal">
+          <div class="example-text">
+            <h3>Busy scenes</h3>
+            <p>Everyday photos with many things in them, explained by EfficientViT-B2. HiLRP's map
+            usually stays on the object we asked about: the pizza, the train, the phone. Grad-CAM
+            often drifts to the rails or to the person. HiLRP misses the park bench.</p>
+          </div>
+          <a class="frame" href="assets/example_busy_scenes.jpg"><img src="assets/example_busy_scenes.jpg" width="1400" height="1123" loading="lazy"
+             alt="Six COCO photos with several objects each, explained by HiLRP, Grad-CAM and Integrated Gradients on EfficientViT-B2"></a>
+        </article>
+
+        <article class="example reveal">
+          <div class="example-text">
+            <h3>Small objects</h3>
+            <p>When the object is small, every method struggles. Here Grad-CAM's brightest spot
+            lands on the object more often, but its map is a wide blur around it. HiLRP's map
+            follows the shapes of the clock, the television and the teddy bear, though its brightest
+            spot sometimes falls just beside the object.</p>
+          </div>
+          <a class="frame" href="assets/example_small_objects.jpg"><img src="assets/example_small_objects.jpg" width="1400" height="1123" loading="lazy"
+             alt="Six COCO photos where the object is small, explained by HiLRP, Grad-CAM and Integrated Gradients on Swin-B"></a>
+        </article>
+
+        <article class="example reveal">
+          <div class="example-text">
+            <h3>Ask a different question</h3>
+            <p>The same photo, explained twice. In the middle, the model is asked about what it
+            thinks the photo shows. On the right, it is asked about something it is sure the photo
+            is not. Red marks what speaks for the answer and blue what speaks against it, so the
+            second map turns blue. HiLRP explains the question you ask, not just the photo.</p>
+          </div>
+          <a class="frame" href="assets/example_class_question.jpg"><img src="assets/example_class_question.jpg" width="1400" height="978" loading="lazy"
+             alt="Two photos explained by HiLRP on Swin-B, once for the predicted class (mostly red) and once for the least likely class (mostly blue)"></a>
+        </article>
+
+        <article class="example reveal">
+          <div class="example-text">
+            <h3>Where it goes wrong</h3>
+            <p>For each model, the photo on which HiLRP did worst, picked by a fixed rule rather than
+            by hand. Sometimes the map lands beside the object, such as on a chair next to the
+            dining table. Sometimes the outline itself is odd: for &ldquo;cliff&rdquo;, the outline
+            traces the climber instead of the rock.</p>
+          </div>
+          <a class="frame" href="assets/example_worst_cases.jpg"><img src="assets/example_worst_cases.jpg" width="1400" height="1291" loading="lazy"
+             alt="The worst case for each of five models: the photo on which HiLRP placed least of its map on the object"></a>
+        </article>
+      </div>
     </div>
   </section>
 
-  <section id="use" aria-labelledby="use-title">
-    <div class="measure">
-      <h2 id="use-title">Use it</h2>
-      <p>HiLRP is a pip package for Python 3.11.11 or newer. It works on unmodified timm models: Swin, PVT-v2, MaxViT, MobileViT-v2, EfficientViT, ViT and DeiT.</p>
+  <!-- ═════════════════════════ gallery ═══════════════════════════ -->
+  <section class="section alt" aria-labelledby="findings">
+    <div class="container">
+      <h2 class="section-title" id="findings">What the maps show</h2>
+      <div class="gallery">
+        <figure class="reveal">
+          <a class="frame" href="assets/stage_localization.jpg"><img src="assets/stage_localization.jpg" width="1400" height="1095" loading="lazy"
+             alt="HiLRP maps at the pixels and at three coarser layers for several images"></a>
+          <figcaption>The pixels and three coarser layers, all from one run.</figcaption>
+        </figure>
+        <figure class="reveal">
+          <a class="frame" href="assets/cam_upsampling_artifact.jpg"><img src="assets/cam_upsampling_artifact.jpg" width="1400" height="866" loading="lazy"
+             alt="Grad-CAM maps on hierarchical models showing square blocks from a small grid that is stretched to the image size"></a>
+          <figcaption>Where Grad-CAM's square blocks come from: its map is a small grid stretched
+          to the size of the photo.</figcaption>
+        </figure>
+        <figure class="reveal">
+          <a class="frame" href="assets/sanity_check.jpg"><img src="assets/sanity_check.jpg" width="1400" height="833" loading="lazy"
+             alt="HiLRP maps fading as the model's weights are scrambled from the last layer down"></a>
+          <figcaption>A sanity check: scramble the model's learned weights and the map falls
+          apart, so it really depends on what the model learned.</figcaption>
+        </figure>
+        <figure class="reveal">
+          <a class="frame" href="assets/rq2_pretraining_objectives.jpg"><img src="assets/rq2_pretraining_objectives.jpg" width="1400" height="814" loading="lazy"
+             alt="Maps for the same Vision Transformer trained in five different ways"></a>
+          <figcaption>The same model trained in five different ways. How a model was trained
+          changes what it looks at.</figcaption>
+        </figure>
+        <figure class="reveal">
+          <a class="frame" href="assets/qualitative_gallery.jpg"><img src="assets/qualitative_gallery.jpg" width="1400" height="1702" loading="lazy"
+             alt="HiLRP compared with Grad-CAM, Grad-CAM++ and Integrated Gradients across six classes"></a>
+          <figcaption>Six animals and vehicles. HiLRP traces the outline of the object; Grad-CAM
+          paints a blob and Integrated Gradients scatters noise.</figcaption>
+        </figure>
+        <figure class="reveal">
+          <a class="frame" href="assets/clip_multimodal.jpg"><img src="assets/clip_multimodal.jpg" width="1400" height="1895" loading="lazy"
+             alt="Maps on CLIP for a caption that matches the photo and one that does not"></a>
+          <figcaption>Images and text: which parts of the photo match a caption, for a caption
+          that fits and one that does not.</figcaption>
+        </figure>
+      </div>
     </div>
-    <div class="code">
+  </section>
+
+  <!-- ═══════════════════════════ use it ═══════════════════════════ -->
+  <section id="use" class="section">
+    <div class="container narrow">
+      <h2 class="section-title">Use it</h2>
+      <p class="section-intro">A pip package that works on unmodified timm models: Swin, PVT-v2,
+      MaxViT, MobileViT-v2, EfficientViT, ViT and DeiT.</p>
 <pre><code>pip install "hilrp @ git+https://github.com/Nishan-Charlie/Hi-LRP-Towards-One-Trustworthy-Explainable-AI.git"</code></pre>
 <pre><code>import timm, hilrp
 from PIL import Image
@@ -247,29 +363,35 @@ x = transform(Image.open("cat.jpg").convert("RGB")).unsqueeze(0)
 res = hilrp.attribute(model, x)       <span class="c"># one backward pass</span>
 res["pixel_map"]                      <span class="c"># [224, 224] signed relevance</span>
 res["stage_maps"]                     <span class="c"># one map per resolution stage (Swin)</span></code></pre>
-    </div>
-    <div class="measure">
-      <p style="margin-top:1rem">The <a href="tutorial.html">tutorial</a> walks through the library step by step: visualization, maps per stage, the conservation trace, other backbones, label-free models, comparing against other methods safely, and the API.</p>
+      <p style="margin-top:1rem;text-align:center">The <a href="tutorial.html">tutorial</a> walks
+      through the library step by step.</p>
     </div>
   </section>
 
-  <section aria-labelledby="limits">
-    <div class="measure">
-      <h2 id="limits">Limitations</h2>
+  <!-- ═════════════════════════ limitations ═════════════════════════ -->
+  <section class="section alt">
+    <div class="container narrow">
+      <h2 class="section-title">Limitations</h2>
       <ul class="limits">
-        <li>Conservation is proved for the rules and holds exactly on Swin and PVT-v2 when the weights are bias-free. On trained MaxViT, MobileViT-v2, EfficientViT and plain ViTs the relevance sum drifts with depth and is a measured quantity. No backbone conserves all the way to the pixels.</li>
-        <li>The rules are installed as process-wide patches. Compute any other gradient-based method first, or in a separate process.</li>
-        <li>CNNs are not supported. Cross-attention decoders and deformable attention are covered by the rules but not yet tested on trained weights.</li>
+        <li>Conservation is proved for the rules and holds exactly on Swin and PVT-v2 when the
+        weights are bias-free. On trained MaxViT, MobileViT-v2, EfficientViT and plain ViTs the
+        relevance sum drifts with depth and is a measured quantity. No backbone conserves all the
+        way to the pixels.</li>
+        <li>The rules are installed as process-wide patches. Compute any other gradient-based
+        method first, or in a separate process.</li>
+        <li>CNNs are not supported. Cross-attention decoders and deformable attention are covered
+        by the rules but not yet tested on trained weights.</li>
       </ul>
     </div>
   </section>
 
-  <section id="cite" aria-labelledby="cite-title">
-    <div class="measure">
-      <h2 id="cite-title">BibTeX</h2>
+  <!-- ════════════════════════════ bibtex ════════════════════════ -->
+  <section id="bibtex" class="section">
+    <div class="container narrow">
+      <h2 class="section-title">BibTeX</h2>
       <div class="cite">
-        <button class="copy" type="button" data-target="bibtex">Copy BibTeX</button>
-<pre id="bibtex"><code>@article{nishankar2026hilrp,
+        <button class="copy" type="button" data-target="bibtex-code">Copy</button>
+<pre id="bibtex-code"><code>@article{nishankar2026hilrp,
   title={HiLRP: Toward One Trustworthy Explanation for Vision Transformer: Conservation-Valid Attribution via Attention Primitives},
   author={Nishankar, Sathiyamohan and Thuseethan, Selvarajah and Perera, Asanka and Sanjeewani, Pubudu},
   journal={arXiv preprint arXiv:2609.01282},
@@ -278,13 +400,31 @@ res["stage_maps"]                     <span class="c"># one map per resolution s
       </div>
     </div>
   </section>
-
 </main>
 
-<footer class="wrap">
-  <p>Code released under the MIT license. Model weights come from timm and carry their own licenses.</p>
+<footer class="footer">
+  <div class="container">
+    <p>Code released under the MIT license. Model weights come from timm and carry their own licenses.</p>
+    <p>Page layout follows the <a href="https://github.com/nerfies/nerfies.github.io">Nerfies</a> project-page convention.</p>
+  </div>
 </footer>
 
 <script src="site.js"></script>
+<script>
+// Figures ease in the first time they scroll into view.
+(function () {
+  var items = document.querySelectorAll(".reveal");
+  if (!("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    items.forEach(function (el) { el.classList.add("in"); });
+    return;
+  }
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+    });
+  }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
+  items.forEach(function (el) { io.observe(el); });
+})();
+</script>
 </body>
 </html>
